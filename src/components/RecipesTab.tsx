@@ -60,7 +60,7 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
       {/* Header Matching Video 00:19 */}
       <div className="cozy-card p-4 space-y-3.5">
         <div>
-          <h2 className="font-display font-extrabold text-3xl text-[#3B2415]">
+          <h2 className="font-display font-extrabold text-3xl text-[#50333D]">
             Công thức
           </h2>
           <p className="text-sm font-semibold text-[#846248] mt-0.5">
@@ -76,13 +76,13 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm món hoặc nguyên liệu (vd: cá, gà, đậu hũ, nấm...)"
-            className="w-full rounded-2xl bg-[#FFFDF9] border-2 border-[#E3CCB2] pl-10 pr-9 py-2.5 text-sm font-bold text-[#472F1F] placeholder:text-[#A6876E] focus:outline-none focus:border-[#EC4E2A]"
+            className="w-full rounded-2xl bg-[#FFFFFF] border-2 border-[#E3CCB2] pl-10 pr-9 py-2.5 text-sm font-bold text-[#472F1F] placeholder:text-[#A6876E] focus:outline-none focus:border-[#D65376]"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#F7E8D6] text-[#8B684E] cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#F7E8D6] text-[#8A5E6B] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -100,8 +100,8 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                 onClick={() => setActiveFilter(pill.id)}
                 className={`px-3.5 py-2 rounded-2xl text-sm font-extrabold border-2 transition cursor-pointer ${
                   active
-                    ? 'bg-[#EC4E2A] text-white border-[#B93215] shadow-[0_3px_0_#B93215]'
-                    : 'bg-[#FFFDF9] text-[#4A3121] border-[#E4CEB4] hover:bg-[#FFF4E6]'
+                    ? 'bg-[#D65376] text-white border-[#8B2948] shadow-[0_3px_0_#8B2948]'
+                    : 'bg-[#FFFFFF] text-[#50333D] border-[#EBC3CD] hover:bg-[#FCE4EC]'
                 }`}
               >
                 {pill.label}
@@ -115,10 +115,10 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
       {filteredRecipes.length === 0 ? (
         <div className="cozy-card p-8 text-center space-y-2">
           <div className="text-4xl">🐾</div>
-          <p className="font-display font-extrabold text-lg text-[#4B3222]">
-            Meow~ Chưa tìm thấy món phù hợp
+          <p className="font-display font-extrabold text-lg text-[#50333D]">
+            Chưa tìm thấy món phù hợp
           </p>
-          <p className="text-xs font-semibold text-[#8A684E]">
+          <p className="text-xs font-semibold text-[#8A5E6B]">
             Thử đổi từ khóa khác hoặc chọn bộ lọc &ldquo;Tất cả&rdquo; nhé!
           </p>
         </div>
@@ -137,7 +137,7 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                 key={recipe.id}
                 className="cozy-card overflow-hidden flex flex-col group hover:-translate-y-0.5 transition duration-200"
               >
-                <div className="relative aspect-square bg-gradient-to-b from-[#FFF8EE] to-[#FCEED9] p-3 flex items-center justify-center">
+                <div className="relative aspect-square bg-gradient-to-b from-[#FCE4EC] to-[#FCEED9] p-3 flex items-center justify-center">
                   <button
                     type="button"
                     onClick={() => onOpenRecipe(recipe)}
@@ -173,13 +173,13 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                     aria-label="Lưu món"
                     className={`absolute top-2 right-2 w-8 h-8 rounded-full border flex items-center justify-center transition cursor-pointer ${
                       isSaved
-                        ? 'bg-[#FFE7ED] border-[#EA6B86] text-[#D83D60]'
-                        : 'bg-white/85 border-[#E5CDB2] text-[#8B684E] hover:bg-white'
+                        ? 'bg-[#FFE7ED] border-[#EA6B86] text-[#D65376]'
+                        : 'bg-white/85 border-[#E5CDB2] text-[#8A5E6B] hover:bg-white'
                     }`}
                   >
                     <Bookmark
                       className={`w-3.5 h-3.5 ${
-                        isSaved ? 'fill-[#D83D60]' : ''
+                        isSaved ? 'fill-[#D65376]' : ''
                       }`}
                     />
                   </button>
@@ -190,10 +190,10 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                   onClick={() => onOpenRecipe(recipe)}
                   className="p-3 text-left flex-1 flex flex-col justify-between cursor-pointer"
                 >
-                  <h3 className="font-display font-extrabold text-[15.5px] leading-snug text-[#3B2415] group-hover:text-[#E14A28] line-clamp-2">
+                  <h3 className="font-display font-extrabold text-[15.5px] leading-snug text-[#50333D] group-hover:text-[#E14A28] line-clamp-2">
                     {recipe.name}
                   </h3>
-                  <div className="flex items-center justify-between gap-1 mt-1.5 text-xs font-bold text-[#8B684E]">
+                  <div className="flex items-center justify-between gap-1 mt-1.5 text-xs font-bold text-[#8A5E6B]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3 text-[#E55837]" />
                       {recipe.prepMinutes} phút

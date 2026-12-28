@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CalendarHeart,
   Monitor,
-  ShoppingBag,
   ShoppingBasket,
   Smartphone,
   Utensils,
@@ -55,7 +54,8 @@ import type {
   Recipe,
 } from './types';
 
-type TabId = 'today' | 'menu' | 'recipes' | 'market' | 'basket';
+type TabId = 'today' | 'menu' | 'recipes' | 'market';
+type RecipeView = 'library' | 'saved';
 
 type CustomMenuOverrides = Record<
   string,
@@ -70,7 +70,15 @@ const STORAGE_KEY = 'creamie_mam_com_state_v1';
 export const App: React.FC = () => {
   const todayISO = useMemo(() => toDateISO(new Date()), []);
 
-  const [activeTab, setActiveTab] = useState<TabId>('today');
+  const [activeTab, setActiveTabState] = useState<TabId>('today');
+  const [recipeView, setRecipeView] = useState<RecipeView>('library');
+  const mainRef = useRef<HTMLElement | null>(null);
+  // Đổi tab luôn đưa màn hình về đầu trang (cả cửa sổ lẫn khung mobile)
+  const setActiveTab = (tab: TabId) => {
+    setActiveTabState(tab);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' });
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  };
   const [selectedDateISO, setSelectedDateISO] = useState<string>(todayISO);
   const [mealType, setMealType] = useState<'lunch' | 'dinner'>('lunch');
 
@@ -370,7 +378,7 @@ export const App: React.FC = () => {
         [mealType]: nextMealOverride,
       },
     }));
-    showToast('✨ Creamie vừa dọn mâm gợi ý mới toanh!');
+    showToast('✨ Chóe vừa dọn mâm gợi ý mới toanh!');
   };
 
   const randomizeWholeWeek = () => {
@@ -529,12 +537,7 @@ export const App: React.FC = () => {
     (calculateMealSummary(currentDayPlan.lunch, prefs).totalCost ?? 0) +
     (calculateMealSummary(currentDayPlan.dinner, prefs).totalCost ?? 0);
 
-  const themeClass =
-    kitchenTheme === 'matcha'
-      ? 'theme-matcha'
-      : kitchenTheme === 'honey'
-      ? 'theme-honey'
-      : 'theme-strawberry';
+  const themeClass = 'theme-pastel';
 
   const navItems: Array<{
     id: TabId;
@@ -544,18 +547,12 @@ export const App: React.FC = () => {
   }> = [
     { id: 'today', label: 'Hôm nay', icon: Utensils },
     { id: 'menu', label: 'Thực đơn', icon: CalendarHeart },
-    { id: 'recipes', label: 'Công thức', icon: BookOpen },
+    { id: 'recipes', label: 'Sổ tay món ngon', icon: BookOpen },
     {
       id: 'market',
       label: 'Đi chợ',
       icon: ShoppingBasket,
       badge: uncheckedMarketCount > 0 ? uncheckedMarketCount : undefined,
-    },
-    {
-      id: 'basket',
-      label: 'Giỏ',
-      icon: ShoppingBag,
-      badge: savedRecipeIds.length > 0 ? savedRecipeIds.length : undefined,
     },
   ];
 
@@ -582,8 +579,6 @@ export const App: React.FC = () => {
             dinnerCourses={currentDayPlan.dinner}
             choe={mealType === 'dinner' ? choeView : undefined}
             prefs={prefs}
-            fishTreats={fishTreats}
-            kitchenTheme={kitchenTheme}
             isDesktopWide={isDesktopWide}
             onStepDate={(delta) =>
               setSelectedDateISO((curr) => addDaysISO(curr, delta))
@@ -597,8 +592,6 @@ export const App: React.FC = () => {
             onSwapSlotDish={(slot) => swapSlotDish(slot)}
             onShuffleTray={shuffleCurrentTray}
             onShopThisDay={() => shopForDate(selectedDateISO)}
-            onFeedTreat={() => setFishTreats((t) => t + 1)}
-            onChangeTheme={setKitchenTheme}
           />
         );
       case 'menu':
@@ -619,12 +612,55 @@ export const App: React.FC = () => {
         );
       case 'recipes':
         return (
-          <RecipesTab
-            savedRecipeIds={savedRecipeIds}
-            isDesktopWide={isDesktopWide}
-            onOpenRecipe={(recipe) => setModalState({ recipe })}
-            onToggleSave={toggleSaveRecipe}
-          />
+          <div className="space-y-4">
+            <div
+              role="tablist"
+              aria-label="Chế độ sổ tay"
+              className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#FCE4EC] border-[1.5px] border-[#F3D9E0]"
+            >
+              {(
+                [
+                  { id: 'library', label: 'Tất cả món' },
+                  { id: 'saved', label: `Đã lưu (${savedRecipeIds.length})` },
+                ] as Array<{ id: RecipeView; label: string }>
+              ).map((opt) => {
+                const active = recipeView === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    role="tab"
+                    aria-selected={active}
+                    type="button"
+                    onClick={() => setRecipeView(opt.id)}
+                    className={`min-h-[44px] rounded-xl text-sm font-extrabold transition cursor-pointer ${
+                      active
+                        ? 'bg-white text-[#8B2948] shadow-[0_2px_0_#EBC3CD]'
+                        : 'text-[#8A5E6B]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {recipeView === 'library' ? (
+              <RecipesTab
+                savedRecipeIds={savedRecipeIds}
+                isDesktopWide={isDesktopWide}
+                onOpenRecipe={(recipe) => setModalState({ recipe })}
+                onToggleSave={toggleSaveRecipe}
+              />
+            ) : (
+              <BasketTab
+                savedRecipeIds={savedRecipeIds}
+                prefs={prefs}
+                dailyEstimatedCost={todayFullCost}
+                onOpenRecipe={(recipe) => setModalState({ recipe })}
+                onRemoveSaved={toggleSaveRecipe}
+                onAddRecipeToMarket={addSingleRecipeToMarket}
+              />
+            )}
+          </div>
         );
       case 'market':
         return (
@@ -660,28 +696,13 @@ export const App: React.FC = () => {
             onLoadTodayMarket={() => shopForDate(selectedDateISO)}
           />
         );
-      case 'basket':
-        return (
-          <BasketTab
-            savedRecipeIds={savedRecipeIds}
-            prefs={prefs}
-            dailyEstimatedCost={todayFullCost}
-            fishTreats={fishTreats}
-            kitchenTheme={kitchenTheme}
-            onOpenRecipe={(recipe) => setModalState({ recipe })}
-            onRemoveSaved={toggleSaveRecipe}
-            onAddRecipeToMarket={addSingleRecipeToMarket}
-            onFeedTreat={() => setFishTreats((t) => t + 1)}
-            onChangeTheme={setKitchenTheme}
-          />
-        );
     }
   };
 
   return (
     <div
       className={`min-h-screen ${
-        isPhoneSimulator ? 'bg-[#EAD8C1] py-6 px-4' : themeClass
+        isPhoneSimulator ? 'bg-[#FFF7F5] py-6 px-4' : themeClass
       } transition-colors duration-300`}
     >
       {/* Desktop Top Bar (Brand + Web/Mobile Frame Switcher + Desktop Tabs) */}
@@ -694,24 +715,18 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('today')}
               className="flex items-center gap-2.5 text-left cursor-pointer"
             >
-              <img
-                src="/assets/mascot/creamie-chef.png"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src =
-                    '/assets/mascot/creamie-chef.jpg';
-                }}
-                alt="Creamie"
-                className="w-10 h-10 rounded-2xl bg-[#FFF8EE] border-2 border-[#E6CCB0] object-contain"
-              />
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 rounded-2xl bg-[#FCE4EC] border-[1.5px] border-[#EBC3CD] flex items-center justify-center font-display font-extrabold text-[#8B2948]"
+              >
+                C
+              </span>
               <div>
-                <div className="font-display font-extrabold text-lg text-[#3D2617] leading-none flex items-center gap-1.5">
-                  <span>Mâm Cơm Mỗi Ngày</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#FFE9DF] text-[#D84525] border border-[#F1C5B3]">
-                    Creamie Cozy 🐾
-                  </span>
+                <div className="font-display font-extrabold text-lg text-[#50333D] leading-none">
+                  Bữa Tối Của Chóe
                 </div>
-                <p className="text-[11px] font-bold text-[#8B684E] mt-0.5">
-                  Bếp Mèo ấm áp · Web & Mobile App
+                <p className="text-[11px] font-bold text-[#8A5E6B] mt-0.5">
+                  Gợi ý mâm cơm tối mỗi ngày
                 </p>
               </div>
             </button>
@@ -729,8 +744,8 @@ export const App: React.FC = () => {
                       onClick={() => setActiveTab(tab.id)}
                       className={`relative px-3.5 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 border-2 transition cursor-pointer ${
                         active
-                          ? 'bg-[#EC4E2A] text-white border-[#B93215] shadow-[0_3px_0_#B93215]'
-                          : 'bg-[#FFFDF9] text-[#5B3D28] border-transparent hover:border-[#E6CEB2] hover:bg-[#FFF5E7]'
+                          ? 'bg-[#D65376] text-white border-[#8B2948] shadow-[0_3px_0_#8B2948]'
+                          : 'bg-[#FFFFFF] text-[#50333D] border-transparent hover:border-[#EBC3CD] hover:bg-[#FCE4EC]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -739,8 +754,8 @@ export const App: React.FC = () => {
                         <span
                           className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                             active
-                              ? 'bg-white text-[#D94524]'
-                              : 'bg-[#FFE6DE] text-[#D94524]'
+                              ? 'bg-white text-[#D65376]'
+                              : 'bg-[#FCE4EC] text-[#D65376]'
                           }`}
                         >
                           {tab.badge}
@@ -753,17 +768,17 @@ export const App: React.FC = () => {
             )}
 
             {/* Web Fullscreen vs Mobile Phone Frame Toggle */}
-            <div className="flex items-center rounded-2xl bg-[#FFF6E9] border-2 border-[#E4CCB0] p-1">
+            <div className="flex items-center rounded-2xl bg-[#FCE4EC] border-2 border-[#EBC3CD] p-1">
               <button
                 type="button"
                 onClick={() => setPreviewMode('web')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
                   previewMode === 'web'
-                    ? 'bg-white text-[#3E2717] shadow-xs border border-[#E6CEB2]'
-                    : 'text-[#8C694F]'
+                    ? 'bg-white text-[#50333D] shadow-xs border border-[#EBC3CD]'
+                    : 'text-[#8A5E6B]'
                 }`}
               >
-                <Monitor className="w-3.5 h-3.5 text-[#E24826]" />
+                <Monitor className="w-3.5 h-3.5 text-[#D65376]" />
                 <span>Giao diện Web</span>
               </button>
               <button
@@ -771,11 +786,11 @@ export const App: React.FC = () => {
                 onClick={() => setPreviewMode('mobile')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
                   previewMode === 'mobile'
-                    ? 'bg-white text-[#3E2717] shadow-xs border border-[#E6CEB2]'
-                    : 'text-[#8C694F]'
+                    ? 'bg-white text-[#50333D] shadow-xs border border-[#EBC3CD]'
+                    : 'text-[#8A5E6B]'
                 }`}
               >
-                <Smartphone className="w-3.5 h-3.5 text-[#E24826]" />
+                <Smartphone className="w-3.5 h-3.5 text-[#D65376]" />
                 <span>Khung Mobile</span>
               </button>
             </div>
@@ -787,7 +802,7 @@ export const App: React.FC = () => {
       <div
         className={
           isPhoneSimulator
-            ? `mx-auto w-[408px] h-[min(800px,calc(100vh-118px))] min-h-[640px] rounded-[46px] border-[10px] border-[#3F291B] shadow-[0_25px_60px_rgba(54,30,12,0.35)] overflow-hidden relative flex flex-col ${themeClass}`
+            ? `mx-auto w-[408px] h-[min(800px,calc(100vh-118px))] min-h-[640px] rounded-[46px] border-[10px] border-[#50333D] shadow-[0_25px_60px_rgba(54,30,12,0.35)] overflow-hidden relative flex flex-col ${themeClass}`
             : 'max-w-6xl mx-auto px-3.5 sm:px-5 pb-safe-nav lg:pb-12 pt-safe-top'
         }
       >
@@ -799,27 +814,22 @@ export const App: React.FC = () => {
             } flex items-center justify-between gap-2`}
           >
             <div className="flex items-center gap-2">
-              <img
-                src="/assets/mascot/creamie-chef.png"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src =
-                    '/assets/mascot/creamie-chef.jpg';
-                }}
-                alt="Creamie"
-                className="w-8 h-8 rounded-xl bg-[#FFF8EE] border border-[#E6CCB0] object-contain"
-              />
-              <span className="font-display font-extrabold text-base text-[#3E2717]">
-                Mâm cơm mỗi ngày
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 rounded-xl bg-[#FCE4EC] border border-[#EBC3CD] flex items-center justify-center font-display font-extrabold text-sm text-[#8B2948]"
+              >
+                C
+              </span>
+              <span className="font-display font-extrabold text-base text-[#50333D]">
+                Bữa Tối Của Chóe
               </span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FFFDF8]/90 border border-[#E6CEB2] text-[11px] font-extrabold text-[#B8482A]">
-              🐾 Bếp Mèo Creamie
-            </span>
           </div>
         )}
 
         {/* Scrollable Content Area */}
         <main
+          ref={mainRef}
           className={
             isPhoneSimulator
               ? 'flex-1 overflow-y-auto px-3.5 pb-24 pt-1 no-scrollbar'
@@ -829,14 +839,14 @@ export const App: React.FC = () => {
           {renderMainContent()}
         </main>
 
-        {/* Bottom 5-Tab Navigation Bar (Mobile Native & Phone Frame Simulator — Matches Video Bottom Nav!) */}
+        {/* Bottom 4-Tab Navigation Bar (Mobile & Phone Frame) */}
         {(!isLargeViewport || isPhoneSimulator) && (
           <nav
             className={`${
               isPhoneSimulator ? 'absolute' : 'fixed'
-            } bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/96 backdrop-blur-md border-t-2 border-[#E6D0B6] px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)]`}
+            } bottom-0 inset-x-0 z-40 bg-[#FFFFFF]/96 backdrop-blur-md border-t-2 border-[#E6D0B6] px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)]`}
           >
-            <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
+            <div className="max-w-md mx-auto grid grid-cols-4 gap-1">
               {navItems.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -845,10 +855,10 @@ export const App: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
+                    className={`relative min-h-[44px] py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
                       active
-                        ? 'text-[#E34A27] bg-[#FFF1E6]'
-                        : 'text-[#8D6B51] hover:text-[#573A26]'
+                        ? 'text-[#D65376] bg-[#FCE4EC]'
+                        : 'text-[#8A5E6B] hover:text-[#50333D]'
                     }`}
                   >
                     <div className="relative">
@@ -858,7 +868,7 @@ export const App: React.FC = () => {
                         }`}
                       />
                       {tab.badge !== undefined && (
-                        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E34A27] text-white text-[10px] font-extrabold flex items-center justify-center">
+                        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D65376] text-white text-[10px] font-extrabold flex items-center justify-center">
                           {tab.badge}
                         </span>
                       )}
@@ -906,7 +916,7 @@ export const App: React.FC = () => {
 
       {/* Cozy Floating Toast */}
       {toastMsg && (
-        <div className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#3E2616] text-[#FFFDF9] text-xs font-extrabold shadow-xl border-2 border-[#7C5338] animate-bounce">
+        <div className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#50333D] text-[#FFFFFF] text-xs font-extrabold shadow-xl border-2 border-[#D9A0AC] animate-bounce">
           {toastMsg}
         </div>
       )}

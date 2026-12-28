@@ -1,18 +1,10 @@
 {
-  "name": "Creamie Mâm Cơm Mỗi Ngày - Bếp Mèo Cozy",
-  "short_name": "Creamie Bếp",
-  "description": "Gợi ý mâm cơm gia đình mỗi ngày, tính chi phí & calo theo khẩu phần, công thức nấu ăn và danh sách đi chợ cùng bếp trưởng mèo Creamie.",
+  "name": "Bữa Tối Của Chóe",
+  "short_name": "Bữa Tối Chóe",
+  "description": "Gợi ý mâm cơm tối ngẫu nhiên theo logic ghép món, công thức và danh sách đi chợ.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF6E8",
-  "theme_color": "#FFF6E8",
-  "icons": [
-    {
-      "src": "/assets/mascot/creamie-chef.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#FFF7F5",
+  "theme_color": "#FFF7F5"
 }

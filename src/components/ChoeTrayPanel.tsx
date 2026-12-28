@@ -54,7 +54,7 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
     <div className="cozy-card p-4 space-y-3" data-testid="choe-tray-panel">
       {/* Điều khiển: số món, chế độ */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-2xl bg-[#FFF8EE] border-2 border-[#E4CCB1] p-1" role="group" aria-label="Số món">
+        <div className="inline-flex rounded-2xl bg-[#FCE4EC] border-2 border-[#EBC3CD] p-1" role="group" aria-label="Số món">
           {([2, 3, 4] as DishCount[]).map((n) => (
             <button
               key={n}
@@ -62,14 +62,14 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
               onClick={() => onChangeCount(n)}
               aria-pressed={tray.dishCount === n}
               className={`px-3 py-1.5 rounded-xl text-sm font-extrabold cursor-pointer transition ${
-                tray.dishCount === n ? 'bg-[#EC4E2A] text-white' : 'text-[#5B3D28] hover:bg-[#FFF0DF]'
+                tray.dishCount === n ? 'bg-[#D65376] text-white' : 'text-[#50333D] hover:bg-[#FCE4EC]'
               }`}
             >
               {n} món
             </button>
           ))}
         </div>
-        <div className="inline-flex rounded-2xl bg-[#FFF8EE] border-2 border-[#E4CCB1] p-1" role="group" aria-label="Chế độ">
+        <div className="inline-flex rounded-2xl bg-[#FCE4EC] border-2 border-[#EBC3CD] p-1" role="group" aria-label="Chế độ">
           {(
             [
               ['ngay_thuong', 'Ngày thường'],
@@ -82,7 +82,7 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
               onClick={() => onChangeMode(mode)}
               aria-pressed={tray.mode === mode}
               className={`px-3 py-1.5 rounded-xl text-sm font-extrabold cursor-pointer transition ${
-                tray.mode === mode ? 'bg-[#EC4E2A] text-white' : 'text-[#5B3D28] hover:bg-[#FFF0DF]'
+                tray.mode === mode ? 'bg-[#D65376] text-white' : 'text-[#50333D] hover:bg-[#FCE4EC]'
               }`}
             >
               {label}
@@ -92,15 +92,15 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
       </div>
 
       {tray.notice && (
-        <div role="status" className="rounded-2xl bg-[#FFF3E0] border border-[#EBC79E] px-3 py-2 text-sm font-bold text-[#7A4A24]">
+        <div role="status" className="rounded-2xl bg-[#FCE4EC] border border-[#EBC79E] px-3 py-2 text-sm font-bold text-[#7A4A24]">
           {tray.notice}
         </div>
       )}
 
       {!hasResult ? (
-        <div className="rounded-2xl bg-[#FFFDF8] border-2 border-dashed border-[#E4C9A8] p-4 text-center space-y-2" data-testid="choe-no-result">
-          <p className="font-display font-extrabold text-[#3E2717]">Chóe chưa tìm được mâm phù hợp</p>
-          <p className="text-xs font-bold text-[#7C5A40]">Thử đổi số món, chế độ, hoặc bỏ bớt khoá nhé.</p>
+        <div className="rounded-2xl bg-[#FFFFFF] border-2 border-dashed border-[#EBC3CD] p-4 text-center space-y-2" data-testid="choe-no-result">
+          <p className="font-display font-extrabold text-[#50333D]">Chóe chưa tìm được mâm phù hợp</p>
+          <p className="text-xs font-bold text-[#8A5E6B]">Thử đổi số món, chế độ, hoặc bỏ bớt khoá nhé.</p>
           <button type="button" onClick={onRerollTray} className="cozy-btn-primary px-4 py-2 font-extrabold text-sm cursor-pointer">
             Thử lại
           </button>
@@ -116,19 +116,19 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
                 data-testid="choe-dish-card"
                 data-dish-id={id}
                 className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-2.5 ${
-                  locked ? 'border-[#EC4E2A] bg-[#FFF5EC]' : 'border-[#EFE1CF] bg-[#FFFDF9]'
+                  locked ? 'border-[#D65376] bg-[#FFF5EC]' : 'border-[#F3D9E0] bg-[#FFFFFF]'
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#8E6C51]">{roleLabelOf(id)}</div>
+                  <div className="text-xs font-bold text-[#8A5E6B]">{roleLabelOf(id)}</div>
                   <button
                     type="button"
                     onClick={() => onOpenRecipe(recipe, id)}
-                    className="text-left font-display font-extrabold text-[15.5px] leading-snug text-[#3B2415] hover:text-[#DF4B2A] truncate block w-full cursor-pointer"
+                    className="text-left font-display font-extrabold text-[15.5px] leading-snug text-[#50333D] hover:text-[#D65376] truncate block w-full cursor-pointer"
                   >
                     {recipe.name}
                   </button>
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#88664C] mt-0.5">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#8A5E6B] mt-0.5">
                     <span className="inline-flex items-center gap-0.5">
                       <Clock className="w-3 h-3" />
                       {recipe.prepMinutes} phút
@@ -142,7 +142,7 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
                   aria-pressed={locked}
                   aria-label={locked ? `Bỏ khoá ${recipe.name}` : `Khoá ${recipe.name}`}
                   className={`shrink-0 p-2 rounded-xl border cursor-pointer ${
-                    locked ? 'bg-[#EC4E2A] text-white border-[#B83316]' : 'bg-[#FFF5E7] text-[#8B5E3C] border-[#E7CEB1]'
+                    locked ? 'bg-[#D65376] text-white border-[#8B2948]' : 'bg-[#FCE4EC] text-[#8A5E6B] border-[#EBC3CD]'
                   }`}
                 >
                   {locked ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
@@ -153,7 +153,7 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
                   disabled={locked}
                   aria-label={`Đổi ${recipe.name}`}
                   title={locked ? 'Mở khoá để đổi món này' : 'Đổi món này'}
-                  className="shrink-0 p-2 rounded-xl bg-[#FFF5E7] border border-[#E7CEB1] text-[#8B5E3C] hover:text-[#E04A29] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="shrink-0 p-2 rounded-xl bg-[#FCE4EC] border border-[#EBC3CD] text-[#8A5E6B] hover:text-[#D65376] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <RefreshCw className="w-4 h-4" />
                 </button>
@@ -164,7 +164,7 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
       )}
 
       <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs font-bold text-[#6F4E37]" data-testid="choe-total-minutes">
+        <span className="text-xs font-bold text-[#8A5E6B]" data-testid="choe-total-minutes">
           Tổng {totalMinutes} phút
           {hasResult ? ` (phải dưới ${limit} phút)` : ''}
         </span>

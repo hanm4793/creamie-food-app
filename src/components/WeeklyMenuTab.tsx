@@ -54,19 +54,19 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
   return (
     <div className="space-y-4">
       {/* Header Banner */}
-      <div className="cozy-card p-4 bg-gradient-to-r from-[#FFF6E9] to-[#FFEFE3]">
+      <div className="cozy-card p-4 bg-gradient-to-r from-[#FCE4EC] to-[#FFEFE3]">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/85 border border-[#EAD0B3] text-xs font-extrabold text-[#C94726] mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/85 border border-[#EAD0B3] text-xs font-extrabold text-[#B83E62] mb-1">
               <CalendarDays className="w-3.5 h-3.5" />
               <span>Thực đơn 7 ngày ({firstHeader.title} → {lastHeader.title})</span>
             </div>
-            <h2 className="font-display font-extrabold text-2xl text-[#3E2717]">
-              Lịch Mâm Cơm Bếp Mèo 🐾
+            <h2 className="font-display font-extrabold text-2xl text-[#50333D]">
+              Thực đơn tuần
             </h2>
-            <p className="text-xs font-bold text-[#7C5A40] mt-0.5">
+            <p className="text-xs font-bold text-[#8A5E6B] mt-0.5">
               Dự chi cả tuần ({prefs.peopleCount} người):{' '}
-              <span className="font-extrabold text-[#E24826] text-sm">
+              <span className="font-extrabold text-[#D65376] text-sm">
                 {weekTotals.costComplete ? formatVND(weekTotals.cost) : 'chưa có ước tính'}
               </span>{' '}
               · TB {weekTotals.kcalComplete ? `${Math.round(weekTotals.kcalPerPerson / 7).toLocaleString('vi-VN')} kcal/người/ngày` : 'chưa đủ dữ liệu kcal'}
@@ -79,7 +79,7 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
               onClick={onRandomizeWeek}
               className="cozy-btn-cream px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#E34D2C]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#D65376]" />
               <span>Xoay mới cả tuần</span>
             </button>
             <button
@@ -110,23 +110,23 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
             <div
               key={day.dateISO}
               className={`cozy-card p-4 transition ${
-                isSelected ? 'ring-3 ring-[#EC4E2A]/45 border-[#EC4E2A]' : ''
+                isSelected ? 'ring-3 ring-[#D65376]/45 border-[#D65376]' : ''
               }`}
             >
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#EFE1CF]">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F3D9E0]">
                 <div>
-                  <div className="font-display font-extrabold text-lg text-[#3E2717]">
+                  <div className="font-display font-extrabold text-lg text-[#50333D]">
                     {header.title}
                   </div>
-                  <div className="text-[11px] font-extrabold text-[#9A7456]">
+                  <div className="text-[11px] font-extrabold text-[#8A5E6B]">
                     {header.relative}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-display font-extrabold text-base text-[#E24826]">
+                  <div className="font-display font-extrabold text-base text-[#D65376]">
                     {formatVNDOrPending(dayCost)}
                   </div>
-                  <div className="text-[11px] font-bold text-[#8B684E]">
+                  <div className="text-[11px] font-bold text-[#8A5E6B]">
                     {lunchSum.kcalPerPerson === null || dinnerSum.kcalPerPerson === null
                       ? 'chưa đủ dữ liệu'
                       : (lunchSum.kcalPerPerson + dinnerSum.kcalPerPerson).toLocaleString('vi-VN')}{' '}
@@ -140,13 +140,13 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectDayMeal(day.dateISO, 'lunch')}
-                  className="text-left rounded-2xl bg-[#FFF8EE] hover:bg-[#FFF0DD] border border-[#EAD3B7] p-2.5 transition cursor-pointer"
+                  className="text-left rounded-2xl bg-[#FCE4EC] hover:bg-[#FCE4EC] border border-[#EBC3CD] p-2.5 transition cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-extrabold text-[#D04928]">
                       ☀️ Bữa trưa
                     </span>
-                    <span className="text-[11px] font-bold text-[#89664B]">
+                    <span className="text-[11px] font-bold text-[#8A5E6B]">
                       {formatVNDOrPending(lunchSum.totalCost)}
                     </span>
                   </div>
@@ -161,14 +161,14 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                             img.src = recipe.image;
                         }}
                         alt={recipe.name}
-                        className="w-9 h-9 rounded-full bg-[#FFF8EE] border-2 border-white object-contain shadow-xs"
+                        className="w-9 h-9 rounded-full bg-[#FCE4EC] border-2 border-white object-contain shadow-xs"
                       />
                     ))}
                   </div>
-                  <p className="text-xs font-extrabold text-[#472F1E] truncate">
+                  <p className="text-xs font-extrabold text-[#50333D] truncate">
                     {lunchSum.activeRecipes[0]?.recipe.name}
                   </p>
-                  <p className="text-[11px] font-semibold text-[#876449] truncate">
+                  <p className="text-[11px] font-semibold text-[#8A5E6B] truncate">
                     + {lunchSum.activeRecipes[1]?.recipe.name}
                   </p>
                 </button>
@@ -177,13 +177,13 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectDayMeal(day.dateISO, 'dinner')}
-                  className="text-left rounded-2xl bg-[#FFF8EE] hover:bg-[#FFF0DD] border border-[#EAD3B7] p-2.5 transition cursor-pointer"
+                  className="text-left rounded-2xl bg-[#FCE4EC] hover:bg-[#FCE4EC] border border-[#EBC3CD] p-2.5 transition cursor-pointer"
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-xs font-extrabold text-[#734A9E]">
                       🌙 Bữa tối
                     </span>
-                    <span className="text-[11px] font-bold text-[#89664B]">
+                    <span className="text-[11px] font-bold text-[#8A5E6B]">
                       {formatVNDOrPending(dinnerSum.totalCost)}
                     </span>
                   </div>
@@ -198,14 +198,14 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                             img.src = recipe.image;
                         }}
                         alt={recipe.name}
-                        className="w-9 h-9 rounded-full bg-[#FFF8EE] border-2 border-white object-contain shadow-xs"
+                        className="w-9 h-9 rounded-full bg-[#FCE4EC] border-2 border-white object-contain shadow-xs"
                       />
                     ))}
                   </div>
-                  <p className="text-xs font-extrabold text-[#472F1E] truncate">
+                  <p className="text-xs font-extrabold text-[#50333D] truncate">
                     {dinnerSum.activeRecipes[0]?.recipe.name}
                   </p>
-                  <p className="text-[11px] font-semibold text-[#876449] truncate">
+                  <p className="text-[11px] font-semibold text-[#8A5E6B] truncate">
                     + {dinnerSum.activeRecipes[1]?.recipe.name}
                   </p>
                 </button>
