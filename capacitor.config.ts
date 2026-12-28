@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.creamie.mamcomcozy',
-  appName: 'Creamie Mâm Cơm',
+  appName: 'Bữa Tối Của Chóe',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

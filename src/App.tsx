@@ -83,6 +83,7 @@ type CustomMenuOverrides = Record<
 >;
 
 const STORAGE_KEY = 'creamie_mam_com_state_v1';
+const CHOE_TRAY_BACKUP_KEY = 'choe_v3_trays_backup_v1';
 
 export const App: React.FC = () => {
   const todayISO = useMemo(() => toDateISO(new Date()), []);
@@ -97,7 +98,7 @@ export const App: React.FC = () => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   };
   const [selectedDateISO, setSelectedDateISO] = useState<string>(todayISO);
-  const [mealType, setMealType] = useState<'lunch' | 'dinner'>('lunch');
+  const [mealType, setMealType] = useState<'lunch' | 'dinner'>('dinner');
 
   const [prefs, setPrefs] = useState<PortionPreferences>(() => {
     try {
@@ -188,7 +189,13 @@ export const App: React.FC = () => {
   const vegan = prefs.dietModes.includes('vegan');
   const [choeBoot] = useState(() => {
     try {
-      return parseTrayStore(localStorage.getItem(CHOE_TRAY_STORAGE_KEY), vegan);
+      const raw = localStorage.getItem(CHOE_TRAY_STORAGE_KEY);
+      const res = parseTrayStore(raw, vegan);
+      // Giữ nguyên bản gốc nếu có mâm không hợp lệ (dữ liệu V1/cũ) trước khi lần lưu sau ghi đè
+      if (raw && res.dropped.length > 0 && !localStorage.getItem(CHOE_TRAY_BACKUP_KEY)) {
+        localStorage.setItem(CHOE_TRAY_BACKUP_KEY, raw);
+      }
+      return res;
     } catch {
       return { store: {} as TrayStore, dropped: [] as string[] };
     }
