@@ -86,10 +86,11 @@
 .cozy-btn-cream:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Món xuất hiện lần lượt trên mâm (150–300ms, nhẹ) */
+/* Chỉ animate scale/opacity: tâm đĩa do class translate (thuộc tính riêng) đảm nhiệm, không cộng dồn. */
 @keyframes dishPopIn {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
 }
 .animate-dish-pop {
   opacity: 0;

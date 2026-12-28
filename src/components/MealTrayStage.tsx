@@ -19,24 +19,36 @@ interface MealTrayStageProps {
   onSelectPlate?: (recipe: Recipe, key: string) => void;
 }
 
-// Vị trí đĩa cho mâm 2–4 món: cân đối quanh mâm, không để ô trống.
-// Tâm đĩa (đã căn giữa bằng translate) — nằm gọn trong mâm gỗ, không bị cắt ở mép.
-const PLATE_LAYOUTS: Record<number, Array<{ left: string; top: string; size: string }>> = {
+// Mâm V3 (2–4 món). Toạ độ là TÂM của đĩa/bát theo % khung mâm (vuông), kèm -translate-50%.
+// Đĩa đặt đối xứng quanh tâm; bát cơm nhỏ nằm ở vị trí độc lập, không chồng đĩa.
+// Đã kiểm bằng bounding box: không chồng nhau, nằm trong vành mâm (bán kính ≤ 44%).
+interface PlateLayout { left: string; top: string; size: string }
+const PLATE_LAYOUTS: Record<number, PlateLayout[]> = {
+  // 2 đĩa đối xứng ngang, bát cơm ở giữa phía dưới
   2: [
-    { left: '33%', top: '50%', size: '30%' },
-    { left: '67%', top: '50%', size: '30%' },
+    { left: '30%', top: '44%', size: '34%' },
+    { left: '70%', top: '44%', size: '34%' },
   ],
+  // 3 đĩa tam giác cân (đỉnh trên), bát cơm ở đáy giữa
   3: [
-    { left: '50%', top: '31%', size: '28%' },
-    { left: '32%', top: '67%', size: '28%' },
-    { left: '68%', top: '67%', size: '28%' },
+    { left: '50%', top: '30%', size: '32%' },
+    { left: '32.7%', top: '60%', size: '32%' },
+    { left: '67.3%', top: '60%', size: '32%' },
   ],
+  // 4 đĩa theo hình thoi cân đều, bát cơm đúng tâm (trong khe giữa 4 đĩa)
   4: [
-    { left: '34%', top: '34%', size: '26%' },
-    { left: '66%', top: '34%', size: '26%' },
-    { left: '34%', top: '68%', size: '26%' },
-    { left: '66%', top: '68%', size: '26%' },
+    { left: '30%', top: '32%', size: '30%' },
+    { left: '70%', top: '32%', size: '30%' },
+    { left: '30%', top: '68%', size: '30%' },
+    { left: '70%', top: '68%', size: '30%' },
   ],
+};
+
+// Vị trí bát cơm theo số đĩa (độc lập với đĩa)
+const RICE_LAYOUTS: Record<number, { left: string; top: string; size: string }> = {
+  2: { left: '50%', top: '81%', size: '18%' },
+  3: { left: '50%', top: '86%', size: '14%' },
+  4: { left: '50%', top: '50%', size: '12%' },
 };
 
 // Coordinates positioned cleanly inside the round acacia wooden tray rim!
@@ -88,7 +100,8 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
         </button>
 
         {/* Round Acacia Wooden Tray */}
-        <div className="relative w-full h-full flex items-center justify-center">
+        {/* Khung mâm tuyệt đối theo khung vuông: mọi % tính trên đúng khung này */}
+        <div className="absolute inset-0 flex items-center justify-center">
           <img
             src="/assets/ui/wooden-tray.png"
             alt="Mâm cơm gỗ tròn"
@@ -99,12 +112,12 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
           <div
             key={`rice-${animationKey}-${isBrownRice ? 'brown' : 'white'}`}
             style={{
-              left: '51%',
-              top: '49%',
-              width: '18.5%',
+              left: (RICE_LAYOUTS[plates?.length ?? 2] ?? RICE_LAYOUTS[2]).left,
+              top: (RICE_LAYOUTS[plates?.length ?? 2] ?? RICE_LAYOUTS[2]).top,
+              width: (RICE_LAYOUTS[plates?.length ?? 2] ?? RICE_LAYOUTS[2]).size,
               animationDelay: '20ms',
             }}
-            className="absolute z-20 aspect-square animate-dish-pop pointer-events-none"
+            className="absolute z-20 aspect-square -translate-x-1/2 -translate-y-1/2 animate-dish-pop pointer-events-none"
           >
             <img
               src={riceSrc}

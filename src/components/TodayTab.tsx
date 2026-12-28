@@ -121,7 +121,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
   const activeCourses = mealType === 'lunch' ? lunchCourses : dinnerCourses;
 
   // Bữa tối V3 dùng số người riêng của mâm (mặc định 2); bữa trưa dùng prefs như cũ.
-  const isChoeDinner = mealType === 'dinner' && !!choe;
+  const isChoeDinner = !!choe; // mâm V3 cho cả bữa trưa và bữa tối
   const dinnerPrefs: PortionPreferences = choe ? { ...prefs, peopleCount: choe.tray.people } : prefs;
   const currentPrefs = isChoeDinner ? dinnerPrefs : prefs;
 
@@ -157,10 +157,10 @@ export const TodayTab: React.FC<TodayTabProps> = ({
 
   // Trạng thái Chóe: đang chọn (150–300ms) → thành công / không có mâm
   const [choeStatus, setChoeStatus] = useState<ChoeStatus>('idle');
+  // Mâm rỗng = không tìm được mâm; mâm có món thì không bao giờ hiện trạng thái không tìm được
   useEffect(() => {
-    if (!isChoeDinner) return;
-    if (choe!.tray.dishIds.length === 0) setChoeStatus('no-match');
-  }, [isChoeDinner, choe?.tray.dishIds.length]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (isChoeDinner && choe!.tray.dishIds.length > 0 && choeStatus === 'no-match') setChoeStatus('idle');
+  }, [isChoeDinner, choe, choeStatus]);
 
   const rollChoe = () => {
     if (!choe) return;
@@ -169,7 +169,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
     window.setTimeout(() => setChoeStatus('success'), 250);
   };
   const choeZoneStatus: ChoeStatus =
-    isChoeDinner && choe!.tray.dishIds.length === 0 ? 'no-match' : choeStatus;
+    isChoeDinner && choe!.tray.dishIds.length === 0 ? 'no-match' : choeStatus === 'no-match' ? 'idle' : choeStatus;
 
   return (
     <div

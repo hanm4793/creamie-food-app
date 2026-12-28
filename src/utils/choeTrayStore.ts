@@ -42,6 +42,16 @@ export interface ChoeTray {
 }
 
 export type TrayStore = Record<string, ChoeTray>;
+export type TrayMeal = 'lunch' | 'dinner';
+
+/** Khoá kho: bữa tối giữ nguyên khoá cũ (= ngày) để không mất dữ liệu đã lưu; bữa trưa là `ngày|lunch`. */
+export function trayKey(dateISO: string, meal: TrayMeal): string {
+  return meal === 'dinner' ? dateISO : `${dateISO}|lunch`;
+}
+
+export function dateOfKey(key: string): string {
+  return key.split('|')[0];
+}
 
 export type TrayResult =
   | { ok: true; tray: ChoeTray }
@@ -219,20 +229,21 @@ export function parseTrayStore(
   const pool = getEnginePool(vegan);
   const store: TrayStore = {};
   const dropped: string[] = [];
-  for (const [dateISO, value] of Object.entries(obj.trays as Record<string, ChoeTray>)) {
+  for (const [key, value] of Object.entries(obj.trays as Record<string, ChoeTray>)) {
     const candidate = value as ChoeTray;
+    const dateISO = dateOfKey(key);
     if (!candidate || typeof candidate !== 'object') {
-      dropped.push(dateISO);
+      dropped.push(key);
       continue;
     }
     const tray: ChoeTray = { ...candidate, dateISO };
     if (isValidTray(tray, pool)) {
-      store[dateISO] = tray;
+      store[key] = tray;
     } else if (tray.dishIds.length === 0 && tray.dishCount) {
       // trạng thái "chưa có mâm" vẫn giữ để người dùng bấm thử lại
-      store[dateISO] = { ...emptyTray(dateISO, tray), notice: tray.notice };
+      store[key] = { ...emptyTray(dateISO, tray), notice: tray.notice };
     } else {
-      dropped.push(dateISO);
+      dropped.push(key);
     }
   }
   return { store, dropped };
@@ -252,7 +263,7 @@ export function pruneTrayStore(store: TrayStore, todayISO: string): TrayStore {
     keep.add(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`);
   }
   const out: TrayStore = {};
-  for (const [k, v] of Object.entries(store)) if (keep.has(k)) out[k] = v;
+  for (const [k, v] of Object.entries(store)) if (keep.has(dateOfKey(k))) out[k] = v;
   return out;
 }
 
