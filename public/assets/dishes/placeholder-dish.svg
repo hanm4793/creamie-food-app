@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFF6E8"/>
+      <stop offset="100%" stop-color="#F4DDBE"/>
+    </radialGradient>
+  </defs>
+  <circle cx="100" cy="100" r="96" fill="url(#g)" stroke="#E7CEB0" stroke-width="4"/>
+  <circle cx="100" cy="100" r="66" fill="#FFFDF8" stroke="#E4C9A8" stroke-width="3"/>
+  <circle cx="100" cy="100" r="50" fill="none" stroke="#EFDCC3" stroke-width="2" stroke-dasharray="4 6"/>
+  <text x="100" y="112" text-anchor="middle" font-size="40" font-family="sans-serif">🍲</text>
+  <text x="100" y="178" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#8E6C51">Chưa có ảnh món</text>
+</svg>

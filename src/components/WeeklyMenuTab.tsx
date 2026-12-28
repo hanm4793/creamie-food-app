@@ -5,6 +5,7 @@ import {
   calculateMealSummary,
   formatVietnameseDateHeader,
   formatVND,
+  formatVNDOrPending,
 } from '../utils/mealEngine';
 import type { MealCourses, PortionPreferences } from '../types';
 
@@ -33,15 +34,18 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
   onShopWholeWeek,
   onRandomizeWeek,
 }) => {
+  // Tổng tuần chỉ cộng các bữa đã đủ giá; bữa thiếu giá làm tổng thành "chưa có ước tính".
   const weekTotals = weekPlans.reduce(
     (acc, day) => {
       const l = calculateMealSummary(day.lunch, prefs);
       const d = calculateMealSummary(day.dinner, prefs);
-      acc.cost += l.totalCost + d.totalCost;
-      acc.kcalPerPerson += l.kcalPerPerson + d.kcalPerPerson;
+      if (l.totalCost === null || d.totalCost === null) acc.costComplete = false;
+      else acc.cost += l.totalCost + d.totalCost;
+      if (l.kcalPerPerson === null || d.kcalPerPerson === null) acc.kcalComplete = false;
+      else acc.kcalPerPerson += l.kcalPerPerson + d.kcalPerPerson;
       return acc;
     },
-    { cost: 0, kcalPerPerson: 0 }
+    { cost: 0, costComplete: true, kcalPerPerson: 0, kcalComplete: true }
   );
 
   const firstHeader = formatVietnameseDateHeader(todayISO, todayISO);
@@ -63,9 +67,9 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
             <p className="text-xs font-bold text-[#7C5A40] mt-0.5">
               Dự chi cả tuần ({prefs.peopleCount} người):{' '}
               <span className="font-extrabold text-[#E24826] text-sm">
-                {formatVND(weekTotals.cost)}
+                {weekTotals.costComplete ? formatVND(weekTotals.cost) : 'chưa có ước tính'}
               </span>{' '}
-              · TB {Math.round(weekTotals.kcalPerPerson / 7).toLocaleString('vi-VN')} kcal/người/ngày
+              · TB {weekTotals.kcalComplete ? `${Math.round(weekTotals.kcalPerPerson / 7).toLocaleString('vi-VN')} kcal/người/ngày` : 'chưa đủ dữ liệu kcal'}
             </p>
           </div>
 
@@ -96,7 +100,10 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
           const header = formatVietnameseDateHeader(day.dateISO, todayISO);
           const lunchSum = calculateMealSummary(day.lunch, prefs);
           const dinnerSum = calculateMealSummary(day.dinner, prefs);
-          const dayCost = lunchSum.totalCost + dinnerSum.totalCost;
+          const dayCost =
+            lunchSum.totalCost !== null && dinnerSum.totalCost !== null
+              ? lunchSum.totalCost + dinnerSum.totalCost
+              : null;
           const isSelected = day.dateISO === selectedDateISO;
 
           return (
@@ -117,12 +124,12 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                 </div>
                 <div className="text-right">
                   <div className="font-display font-extrabold text-base text-[#E24826]">
-                    {formatVND(dayCost)}
+                    {formatVNDOrPending(dayCost)}
                   </div>
                   <div className="text-[11px] font-bold text-[#8B684E]">
-                    {(
-                      lunchSum.kcalPerPerson + dinnerSum.kcalPerPerson
-                    ).toLocaleString('vi-VN')}{' '}
+                    {lunchSum.kcalPerPerson === null || dinnerSum.kcalPerPerson === null
+                      ? 'chưa đủ dữ liệu'
+                      : (lunchSum.kcalPerPerson + dinnerSum.kcalPerPerson).toLocaleString('vi-VN')}{' '}
                     kcal/người
                   </div>
                 </div>
@@ -140,7 +147,7 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                       ☀️ Bữa trưa
                     </span>
                     <span className="text-[11px] font-bold text-[#89664B]">
-                      {formatVND(lunchSum.totalCost)}
+                      {formatVNDOrPending(lunchSum.totalCost)}
                     </span>
                   </div>
                   <div className="flex -space-x-2 mb-1.5">
@@ -177,7 +184,7 @@ export const WeeklyMenuTab: React.FC<WeeklyMenuTabProps> = ({
                       🌙 Bữa tối
                     </span>
                     <span className="text-[11px] font-bold text-[#89664B]">
-                      {formatVND(dinnerSum.totalCost)}
+                      {formatVNDOrPending(dinnerSum.totalCost)}
                     </span>
                   </div>
                   <div className="flex -space-x-2 mb-1.5">

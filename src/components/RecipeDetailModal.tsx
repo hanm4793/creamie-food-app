@@ -9,7 +9,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { formatVND, getDishScaledStats } from '../utils/mealEngine';
+import { formatVND, formatVNDOrPending, getDishScaledStats } from '../utils/mealEngine';
 import type { PortionPreferences, Recipe } from '../types';
 
 interface RecipeDetailModalProps {
@@ -122,11 +122,11 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             <span>·</span>
             <span className="inline-flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 text-[#E85B3A]" />
-              {stats.kcalPerPerson} kcal/người
+              {stats.kcalPerPerson === null ? 'chưa có kcal' : `${stats.kcalPerPerson} kcal/người`}
             </span>
             <span>·</span>
             <span className="text-[#D94625] text-sm">
-              {formatVND(stats.totalPrice)} ({prefs.peopleCount} người)
+              {formatVNDOrPending(stats.totalPrice)} ({prefs.peopleCount} người)
             </span>
           </div>
         </div>
@@ -201,7 +201,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
               Nguyên liệu ({prefs.peopleCount} người)
             </h4>
             <span className="text-xs font-extrabold text-[#D94625]">
-              Ước tính: {formatVND(stats.totalPrice)}
+              Ước tính: {formatVNDOrPending(stats.totalPrice)}
             </span>
           </div>
           <div className="divide-y divide-[#EFE2D1]">
@@ -219,7 +219,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
                     {ing.amount} {ing.unit}
                   </span>
                   <span className="text-xs font-bold text-[#8E6D53] w-16 text-right">
-                    {formatVND(ing.price)}
+                    {formatVNDOrPending(ing.price)}
                   </span>
                 </div>
               </div>

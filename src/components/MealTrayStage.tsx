@@ -14,7 +14,30 @@ interface MealTrayStageProps {
   isBrownRice: boolean;
   onSelectDish: (recipe: Recipe, slot: keyof MealCourses) => void;
   onShuffleTray: () => void;
+  /** Mâm V3 (2–4 đĩa): nếu có, thay thế activeRecipes theo vị trí đĩa thay vì ô V1. */
+  plates?: Array<{ key: string; recipe: Recipe; label: string; locked?: boolean }>;
+  onSelectPlate?: (recipe: Recipe, key: string) => void;
 }
+
+// Vị trí đĩa cho mâm 2–4 món: cân đối quanh mâm, không để ô trống.
+// Tâm đĩa (đã căn giữa bằng translate) — nằm gọn trong mâm gỗ, không bị cắt ở mép.
+const PLATE_LAYOUTS: Record<number, Array<{ left: string; top: string; size: string }>> = {
+  2: [
+    { left: '33%', top: '50%', size: '30%' },
+    { left: '67%', top: '50%', size: '30%' },
+  ],
+  3: [
+    { left: '50%', top: '31%', size: '28%' },
+    { left: '32%', top: '67%', size: '28%' },
+    { left: '68%', top: '67%', size: '28%' },
+  ],
+  4: [
+    { left: '34%', top: '34%', size: '26%' },
+    { left: '66%', top: '34%', size: '26%' },
+    { left: '34%', top: '68%', size: '26%' },
+    { left: '66%', top: '68%', size: '26%' },
+  ],
+};
 
 // Coordinates positioned cleanly inside the round acacia wooden tray rim!
 const SLOT_POSITIONS: Record<
@@ -34,6 +57,8 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
   isBrownRice,
   onSelectDish,
   onShuffleTray,
+  plates,
+  onSelectPlate,
 }) => {
   const riceSrc = isBrownRice
     ? '/assets/ui/brown-rice-bowl.png'
@@ -92,6 +117,44 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
             />
           </div>
 
+          {plates && (
+            <>
+              {plates.map((plate, idx) => {
+                const layout = PLATE_LAYOUTS[plates.length]?.[idx] ?? PLATE_LAYOUTS[2][0];
+                return (
+                  <button
+                    key={`${animationKey}-plate-${plate.key}`}
+                    type="button"
+                    onClick={() => onSelectPlate?.(plate.recipe, plate.key)}
+                    style={{
+                      left: layout.left,
+                      top: layout.top,
+                      width: layout.size,
+                      animationDelay: `${130 * idx + 130}ms`,
+                    }}
+                    className="group absolute z-10 aspect-square -translate-x-1/2 -translate-y-1/2 animate-dish-pop cursor-pointer focus:outline-none"
+                    aria-label={`${plate.label}: ${plate.recipe.name}`}
+                  >
+                    <img
+                      src={plate.recipe.image.replace('.jpg', '.png')}
+                      onError={(e) => {
+                        const img = e.currentTarget as HTMLImageElement;
+                        if (!img.src.endsWith(plate.recipe.image)) img.src = plate.recipe.image;
+                      }}
+                      alt=""
+                      className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105 group-active:scale-95 drop-shadow-[0_8px_10px_rgba(58,30,10,0.36)]"
+                    />
+                    <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[150px] truncate px-2 py-0.5 rounded-full bg-[#4A3121]/92 text-[#FFFDF8] text-[10px] font-bold shadow-md z-30">
+                      {plate.locked ? '🔒 ' : ''}{plate.recipe.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          {!plates && (
+          <>
           {/* 5 Meal Courses Popping onto the Tray One by One */}
           {activeRecipes.map(({ slot, label, recipe }) => {
             const pos = SLOT_POSITIONS[slot];
@@ -126,6 +189,8 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
               </button>
             );
           })}
+          </>
+          )}
         </div>
 
         {/* Tiny helper hint at bottom */}

@@ -290,17 +290,22 @@ export function formatVND(amount: number): string {
   return `${Math.round(amount).toLocaleString('vi-VN')}đ`;
 }
 
+/** Hiển thị giá: null nghĩa là chưa đủ dữ liệu, không đoán số. */
+export function formatVNDOrPending(amount: number | null): string {
+  return amount === null ? 'chưa có ước tính' : formatVND(amount);
+}
+
 export function getDishScaledStats(
   recipe: Recipe,
   prefs: PortionPreferences
 ): {
-  totalPrice: number;
-  kcalPerPerson: number;
+  totalPrice: number | null;
+  kcalPerPerson: number | null;
   scaledIngredients: Array<{
     name: string;
     amount: number;
     unit: string;
-    price: number;
+    price: number | null;
     emoji: string;
     stall: Recipe['ingredients'][number]['stall'];
   }>;
@@ -326,24 +331,26 @@ export function getDishScaledStats(
       name: ing.name,
       amount: roundedAmt,
       unit: ing.unit,
-      price: roundVND(ing.price * effectiveRatio),
+      price: ing.price === null ? null : roundVND(ing.price * effectiveRatio),
       emoji: ing.emoji,
       stall: ing.stall,
     };
   });
 
-  const totalPrice = roundVND(
-    scaledIngredients.reduce((sum, item) => sum + item.price, 0)
-  );
+  // Thiếu giá một nguyên liệu → tổng món là null (chưa có ước tính), không cộng thiếu.
+  const totalPrice = scaledIngredients.every((i) => i.price !== null)
+    ? roundVND(scaledIngredients.reduce((sum, item) => sum + (item.price ?? 0), 0))
+    : null;
 
-  let kcal = recipe.kcalPerPerson * veggieMult;
-  if (prefs.dietModes.includes('eat_clean') && !recipe.tags.eatClean) {
+  let kcal: number | null =
+    recipe.kcalPerPerson === null ? null : recipe.kcalPerPerson * veggieMult;
+  if (kcal !== null && prefs.dietModes.includes('eat_clean') && !recipe.tags.eatClean) {
     kcal *= 0.85; // less oil/sugar method
   }
 
   return {
     totalPrice,
-    kcalPerPerson: Math.round(kcal),
+    kcalPerPerson: kcal === null ? null : Math.round(kcal),
     scaledIngredients,
   };
 }
@@ -352,12 +359,14 @@ export function calculateMealSummary(
   courses: MealCourses,
   prefs: PortionPreferences
 ): {
-  totalCost: number;
-  costPerPerson: number;
-  kcalPerPerson: number;
+  totalCost: number | null;
+  costPerPerson: number | null;
+  kcalPerPerson: number | null;
+  priceComplete: boolean;
+  kcalComplete: boolean;
   riceCost: number;
   riceGramsTotal: number;
-  activeRecipes: Array<{ slot: keyof MealCourses; label: string; recipe: Recipe; price: number; kcal: number }>;
+  activeRecipes: Array<{ slot: keyof MealCourses; label: string; recipe: Recipe; price: number | null; kcal: number | null }>;
 } {
   const rice =
     RICE_OPTIONS.find((r) => r.id === prefs.riceId) ?? RICE_OPTIONS[0];
@@ -379,30 +388,32 @@ export function calculateMealSummary(
     { slot: 'dessert', label: 'Tráng miệng' },
   ];
 
+  // Ô trống (ví dụ mâm V3 2–4 món) bị bỏ qua, không thay bằng món mặc định.
   const activeRecipes = slotOrder
     .filter(({ slot }) => !(slot === 'side' && prefs.veggieLevel === 'none'))
-    .map(({ slot, label }) => {
-      const recipe = RECIPE_MAP[courses[slot]] ?? RECIPES[0];
+    .flatMap(({ slot, label }) => {
+      const id = courses[slot];
+      const recipe = id ? RECIPE_MAP[id] : undefined;
+      if (!recipe) return [];
       const stats = getDishScaledStats(recipe, prefs);
-      return {
-        slot,
-        label,
-        recipe,
-        price: stats.totalPrice,
-        kcal: stats.kcalPerPerson,
-      };
+      return [{ slot, label, recipe, price: stats.totalPrice, kcal: stats.kcalPerPerson }];
     });
 
-  const dishesCost = activeRecipes.reduce((s, r) => s + r.price, 0);
-  const dishesKcal = activeRecipes.reduce((s, r) => s + r.kcal, 0);
-  const totalCost = roundVND(dishesCost + riceCost);
-  const costPerPerson = Math.round(totalCost / Math.max(1, prefs.peopleCount));
-  const kcalPerPerson = dishesKcal + riceKcalPerPerson;
+  const priceComplete = activeRecipes.every((r) => r.price !== null);
+  const kcalComplete = activeRecipes.every((r) => r.kcal !== null);
+  const dishesCost = activeRecipes.reduce((s, r) => s + (r.price ?? 0), 0);
+  const dishesKcal = activeRecipes.reduce((s, r) => s + (r.kcal ?? 0), 0);
+  const totalCost = priceComplete ? roundVND(dishesCost + riceCost) : null;
+  const costPerPerson =
+    totalCost === null ? null : Math.round(totalCost / Math.max(1, prefs.peopleCount));
+  const kcalPerPerson = kcalComplete ? dishesKcal + riceKcalPerPerson : null;
 
   return {
     totalCost,
     costPerPerson,
     kcalPerPerson,
+    priceComplete,
+    kcalComplete,
     riceCost,
     riceGramsTotal,
     activeRecipes,
@@ -472,7 +483,10 @@ export function aggregateMarketItemsForDay(
         const existing = map.get(key);
         if (existing) {
           existing.amount = Math.round((existing.amount + ing.amount) * 10) / 10;
-          existing.price = roundVND(existing.price + ing.price);
+          existing.price =
+            existing.price === null || ing.price === null
+              ? null
+              : roundVND(existing.price + ing.price);
           if (!existing.sourceNote.includes(item.recipe.name)) {
             existing.sourceNote += `, ${item.recipe.name}`;
           }

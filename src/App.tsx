@@ -8,7 +8,28 @@ import {
   Smartphone,
   Utensils,
 } from 'lucide-react';
-import { TodayTab } from './components/TodayTab';
+import { TodayTab, type ChoeDinnerView } from './components/TodayTab';
+import {
+  CHOE_TRAY_STORAGE_KEY,
+  createTray,
+  changeDishCount,
+  changeMode,
+  emptyTray,
+  freshTray,
+  getEnginePool,
+  isValidTray,
+  parseTrayStore,
+  pruneTrayStore,
+  rerollDish,
+  rerollTray,
+  serializeTrayStore,
+  toggleLock,
+  trayToMealCourses,
+  type ChoeTray,
+  type DishCount,
+  type TrayResult,
+  type TrayStore,
+} from './utils/choeTrayStore';
 import { WeeklyMenuTab } from './components/WeeklyMenuTab';
 import { RecipesTab } from './components/RecipesTab';
 import { MarketTab } from './components/MarketTab';
@@ -138,10 +159,22 @@ export const App: React.FC = () => {
     typeof window !== 'undefined' ? window.innerWidth >= 900 : true
   );
 
+  // Mâm tối V3 theo ngày (khoá localStorage riêng, không ghi đè dữ liệu V1)
+  const vegan = prefs.dietModes.includes('vegan');
+  const [choeBoot] = useState(() => {
+    try {
+      return parseTrayStore(localStorage.getItem(CHOE_TRAY_STORAGE_KEY), vegan);
+    } catch {
+      return { store: {} as TrayStore, dropped: [] as string[] };
+    }
+  });
+  const [choeTrays, setChoeTrays] = useState<TrayStore>(() => choeBoot.store);
+
   // Active recipe detail modal
   const [modalState, setModalState] = useState<{
     recipe: Recipe;
     fromSlot?: keyof MealCourses;
+    fromDishId?: string;
   } | null>(null);
 
   // Cozy toast notification
@@ -153,6 +186,49 @@ export const App: React.FC = () => {
       setToastMsg((curr) => (curr === msg ? null : curr));
     }, 2400);
   };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CHOE_TRAY_STORAGE_KEY,
+        serializeTrayStore(pruneTrayStore(choeTrays, todayISO))
+      );
+    } catch {
+      // ignore quota
+    }
+  }, [choeTrays, todayISO]);
+
+  // Bù mâm còn thiếu cho hôm nay + 7 ngày và mâm không còn hợp lệ (ví dụ đổi chế độ chay).
+  useEffect(() => {
+    const dates = new Set([
+      selectedDateISO,
+      ...Array.from({ length: 7 }, (_, i) => addDaysISO(todayISO, i)),
+    ]);
+    setChoeTrays((prev) => {
+      let changed = false;
+      const next: TrayStore = { ...prev };
+      const pool = getEnginePool(vegan);
+      for (const d of dates) {
+        const cur = prev[d];
+        if (!cur) {
+          next[d] = freshTray(d, vegan);
+          changed = true;
+        } else if (cur.dishIds.length > 0 && !isValidTray(cur, pool)) {
+          next[d] = createTray({ ...emptyTray(d, cur) }, { vegan }).tray;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [selectedDateISO, todayISO, vegan]);
+
+  useEffect(() => {
+    if (choeBoot.dropped.length > 0) {
+      showToast('🐾 Chóe đã làm mới vài mâm tối vì dữ liệu cũ không còn hợp lệ.');
+    }
+    // chỉ chạy lúc khởi động
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const onResize = () => setIsLargeViewport(window.innerWidth >= 900);
@@ -187,6 +263,9 @@ export const App: React.FC = () => {
     kitchenTheme,
   ]);
 
+  const trayOf = (dateISO: string): ChoeTray =>
+    choeTrays[dateISO] ?? emptyTray(dateISO);
+
   const resolveDayCourses = (dateISO: string) => {
     const base = getDefaultMenuForDate(dateISO);
     const dayOverride = overrides[dateISO];
@@ -196,12 +275,8 @@ export const App: React.FC = () => {
       prefs,
       dayOverride?.lunch
     );
-    const dinner = adaptCoursesForPreferences(
-      base,
-      'dinner',
-      prefs,
-      dayOverride?.dinner
-    );
+    // Bữa tối lấy từ mâm V3 (ô thừa để trống, không thay bằng món mặc định).
+    const dinner = trayToMealCourses(trayOf(dateISO));
     return { dateISO, lunch, dinner };
   };
 
@@ -212,13 +287,15 @@ export const App: React.FC = () => {
       resolveDayCourses(addDaysISO(todayISO, i))
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayISO, prefs, overrides]);
+  }, [todayISO, prefs, overrides, choeTrays]);
 
   const swapSlotDish = (
     slot: keyof MealCourses,
     targetDateISO = selectedDateISO,
     targetMeal = mealType
   ) => {
+    // Bữa tối dùng mâm V3 (đổi theo từng món, xem applyTray*), không đổi theo ô V1.
+    if (targetMeal === 'dinner') return;
     const resolved = resolveDayCourses(targetDateISO)[targetMeal];
     const currentId = resolved[slot];
     const alternatives = getAlternativesForSlot(slot, currentId, prefs);
@@ -239,7 +316,35 @@ export const App: React.FC = () => {
     showToast(`🐾 Đã đổi sang: ${pick.name}`);
   };
 
+  // ----- Mâm tối V3 -----
+  const applyTray = (dateISO: string, res: TrayResult, okMsg?: string) => {
+    setChoeTrays((prev) => ({ ...prev, [dateISO]: res.tray }));
+    if (!res.ok) showToast(res.message);
+    else if (okMsg) showToast(okMsg);
+  };
+  const dinnerRerollTray = (dateISO = selectedDateISO) =>
+    applyTray(dateISO, rerollTray(trayOf(dateISO), vegan), '✨ Chóe vừa dọn mâm tối mới!');
+  const dinnerToggleLock = (dishId: string, dateISO = selectedDateISO) => {
+    const res = toggleLock(trayOf(dateISO), dishId);
+    applyTray(dateISO, res);
+  };
+  const dinnerRerollDish = (dishId: string, dateISO = selectedDateISO) =>
+    applyTray(dateISO, rerollDish(trayOf(dateISO), dishId, vegan), '🐾 Đã đổi món lẻ');
+  const dinnerChangeCount = (count: DishCount, dateISO = selectedDateISO) =>
+    applyTray(dateISO, changeDishCount(trayOf(dateISO), count, vegan));
+  const dinnerChangeMode = (mode: ChoeTray['mode'], dateISO = selectedDateISO) =>
+    applyTray(dateISO, changeMode(trayOf(dateISO), mode, vegan));
+  const dinnerChangePeople = (people: number, dateISO = selectedDateISO) =>
+    setChoeTrays((prev) => ({
+      ...prev,
+      [dateISO]: { ...trayOf(dateISO), people },
+    }));
+
   const shuffleCurrentTray = () => {
+    if (mealType === 'dinner') {
+      dinnerRerollTray();
+      return;
+    }
     const slots: Array<keyof MealCourses> = [
       'main',
       'soup',
@@ -277,15 +382,17 @@ export const App: React.FC = () => {
       'dessert',
     ];
     const nextOverrides: CustomMenuOverrides = { ...overrides };
+    const nextTrays: TrayStore = { ...choeTrays };
 
     for (let i = 0; i < 7; i++) {
       const dISO = addDaysISO(todayISO, i);
       const current = resolveDayCourses(dISO);
+      nextTrays[dISO] = rerollTray(trayOf(dISO), vegan).tray;
       const nextDay: { lunch: Partial<MealCourses>; dinner: Partial<MealCourses> } = {
         lunch: {},
         dinner: {},
       };
-      for (const m of ['lunch', 'dinner'] as const) {
+      for (const m of ['lunch'] as const) {
         for (const slot of slots) {
           const alts = getAlternativesForSlot(slot, current[m][slot], prefs);
           if (alts.length > 0) {
@@ -298,6 +405,7 @@ export const App: React.FC = () => {
     }
 
     setOverrides(nextOverrides);
+    setChoeTrays(nextTrays);
     showToast('🪄 Đã xoay mới thực đơn 7 ngày cho cả tuần!');
   };
 
@@ -331,7 +439,10 @@ export const App: React.FC = () => {
         if (existing) {
           existing.amount =
             Math.round((existing.amount + item.amount) * 10) / 10;
-          existing.price = roundVND(existing.price + item.price);
+          existing.price =
+            existing.price === null || item.price === null
+              ? null
+              : roundVND(existing.price + item.price);
         } else {
           combined.set(item.key, {
             ...item,
@@ -358,7 +469,10 @@ export const App: React.FC = () => {
           next[idx] = {
             ...next[idx],
             amount: Math.round((next[idx].amount + ing.amount) * 10) / 10,
-            price: roundVND(next[idx].price + ing.price),
+            price:
+              next[idx].price === null || ing.price === null
+                ? null
+                : roundVND(next[idx].price + ing.price),
           };
         } else {
           next.push({
@@ -381,6 +495,7 @@ export const App: React.FC = () => {
 
   const assignRecipeToCurrentTray = (recipe: Recipe) => {
     if (recipe.category === 'hotpot') return;
+    if (mealType === 'dinner') return; // bữa tối V3 không gán thủ công từ modal
     const slot = recipe.category as keyof MealCourses;
     setOverrides((prev) => ({
       ...prev,
@@ -411,8 +526,8 @@ export const App: React.FC = () => {
   const uncheckedMarketCount = marketItems.filter((i) => !i.checked).length;
 
   const todayFullCost =
-    calculateMealSummary(currentDayPlan.lunch, prefs).totalCost +
-    calculateMealSummary(currentDayPlan.dinner, prefs).totalCost;
+    (calculateMealSummary(currentDayPlan.lunch, prefs).totalCost ?? 0) +
+    (calculateMealSummary(currentDayPlan.dinner, prefs).totalCost ?? 0);
 
   const themeClass =
     kitchenTheme === 'matcha'
@@ -444,6 +559,17 @@ export const App: React.FC = () => {
     },
   ];
 
+  const choeView: ChoeDinnerView = {
+    tray: trayOf(selectedDateISO),
+    onRerollTray: () => dinnerRerollTray(),
+    onToggleLock: (id) => dinnerToggleLock(id),
+    onRerollDish: (id) => dinnerRerollDish(id),
+    onChangeCount: (n) => dinnerChangeCount(n),
+    onChangeMode: (m) => dinnerChangeMode(m),
+    onChangePeople: (n) => dinnerChangePeople(n),
+    onOpenRecipe: (recipe, dishId) => setModalState({ recipe, fromDishId: dishId }),
+  };
+
   const renderMainContent = () => {
     switch (activeTab) {
       case 'today':
@@ -454,6 +580,7 @@ export const App: React.FC = () => {
             mealType={mealType}
             lunchCourses={currentDayPlan.lunch}
             dinnerCourses={currentDayPlan.dinner}
+            choe={mealType === 'dinner' ? choeView : undefined}
             prefs={prefs}
             fishTreats={fishTreats}
             kitchenTheme={kitchenTheme}
@@ -757,9 +884,17 @@ export const App: React.FC = () => {
         onClose={() => setModalState(null)}
         onToggleSave={toggleSaveRecipe}
         onAddIngredientsToMarket={addSingleRecipeToMarket}
-        onAssignToCurrentTray={assignRecipeToCurrentTray}
+        onAssignToCurrentTray={
+          mealType === 'dinner' ? undefined : assignRecipeToCurrentTray
+        }
         onSwapAlternative={
-          modalState?.fromSlot
+          modalState?.fromDishId
+            ? () => {
+                const dishId = modalState.fromDishId!;
+                setModalState(null);
+                dinnerRerollDish(dishId);
+              }
+            : modalState?.fromSlot
             ? () => {
                 const slot = modalState.fromSlot!;
                 setModalState(null);

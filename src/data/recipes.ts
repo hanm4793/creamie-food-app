@@ -1,6 +1,7 @@
+import { SEED_ONLY_RECIPES } from './dishesV3';
 import type { Recipe } from '../types';
 
-export const RECIPES: Recipe[] = [
+const BASE_RECIPES: Recipe[] = [
   // ================= MÓN CHÍNH (MAIN DISHES) =================
   {
     id: 'canh-ga-nuoc-mam',
@@ -788,6 +789,9 @@ export const RECIPES: Recipe[] = [
     ],
   },
 ];
+
+// 28 món mới từ dữ liệu V2 (giá/kcal chưa có → hiển thị 'chưa có ước tính').
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...SEED_ONLY_RECIPES];
 
 export const RECIPE_MAP: Record<string, Recipe> = Object.fromEntries(
   RECIPES.map((r) => [r.id, r])

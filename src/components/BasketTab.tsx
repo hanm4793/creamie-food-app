@@ -1,7 +1,7 @@
 import React from 'react';
 import { Award, Bookmark, Fish, Heart, ShoppingBag, Trash2 } from 'lucide-react';
 import { RECIPE_MAP } from '../data/recipes';
-import { formatVND, getDishScaledStats } from '../utils/mealEngine';
+import { formatVND, formatVNDOrPending, getDishScaledStats } from '../utils/mealEngine';
 import type { KitchenThemeId, PortionPreferences, Recipe } from '../types';
 
 interface BasketTabProps {
@@ -202,7 +202,7 @@ export const BasketTab: React.FC<BasketTabProps> = ({
                       {recipe.name}
                     </button>
                     <div className="text-xs font-bold text-[#88664C]">
-                      {recipe.prepMinutes} phút · {formatVND(stats.totalPrice)}
+                      {recipe.prepMinutes} phút · {formatVNDOrPending(stats.totalPrice)}
                     </div>
                     <div className="flex items-center gap-2 mt-1.5">
                       <button

@@ -6,7 +6,7 @@ import {
   ShoppingBasket,
   Trash2,
 } from 'lucide-react';
-import { formatVND } from '../utils/mealEngine';
+import { formatVND, formatVNDOrPending } from '../utils/mealEngine';
 import type { MarketChecklistItem, MarketStall } from '../types';
 
 const STALL_META: Array<{ id: MarketStall; title: string; badgeBg: string }> = [
@@ -53,10 +53,12 @@ export const MarketTab: React.FC<MarketTabProps> = ({
   const [customPrice, setCustomPrice] = useState('');
   const [copied, setCopied] = useState(false);
 
-  const totalCost = items.reduce((s, i) => s + i.price, 0);
+  // Món chưa có giá không được cộng vào tổng: tổng hiển thị kèm ghi chú.
+  const hasPendingPrice = items.some((i) => i.price === null);
+  const totalCost = items.reduce((s, i) => s + (i.price ?? 0), 0);
   const remainingCost = items
     .filter((i) => !i.checked)
-    .reduce((s, i) => s + i.price, 0);
+    .reduce((s, i) => s + (i.price ?? 0), 0);
   const checkedCount = items.filter((i) => i.checked).length;
 
   const handleAdd = (e: React.FormEvent) => {
@@ -73,7 +75,7 @@ export const MarketTab: React.FC<MarketTabProps> = ({
       `🐾 Danh sách đi chợ Bếp Mèo Creamie (${sourceLabel})`,
       ...items.map(
         (i) =>
-          `${i.checked ? '✅' : '⬜'} ${i.name}: ${i.amount} ${i.unit} (~${formatVND(i.price)})`
+          `${i.checked ? '✅' : '⬜'} ${i.name}: ${i.amount} ${i.unit} (~${formatVNDOrPending(i.price)})`
       ),
       `💰 Tổng dự kiến: ${formatVND(totalCost)}`,
     ];
@@ -221,7 +223,7 @@ export const MarketTab: React.FC<MarketTabProps> = ({
           {STALL_META.map((stall) => {
             const stallItems = items.filter((i) => i.stall === stall.id);
             if (stallItems.length === 0) return null;
-            const stallSum = stallItems.reduce((s, i) => s + i.price, 0);
+            const stallSum = stallItems.reduce((s, i) => s + (i.price ?? 0), 0);
 
             return (
               <div key={stall.id} className="cozy-card p-4 space-y-2.5">
@@ -280,7 +282,7 @@ export const MarketTab: React.FC<MarketTabProps> = ({
                           {item.amount} {item.unit}
                         </div>
                         <div className="text-xs font-bold text-[#8E6C51]">
-                          {formatVND(item.price)}
+                          {formatVNDOrPending(item.price)}
                         </div>
                       </div>
                     </button>

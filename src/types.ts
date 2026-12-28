@@ -35,7 +35,7 @@ export interface IngredientItem {
   name: string;
   amount: number;      // base amount for 4 people
   unit: string;        // 'g', 'kg', 'quả', 'bìa', 'bó', 'ml'
-  price: number;       // base price in VND for 4 people
+  price: number | null; // VND cho 4 người; null = chưa có ước tính
   stall: MarketStall;
   emoji: string;
 }
@@ -45,7 +45,7 @@ export interface Recipe {
   name: string;
   category: DishCategory;
   prepMinutes: number;
-  kcalPerPerson: number;
+  kcalPerPerson: number | null; // null = chưa có dữ liệu kcal
   image: string;
   vesselType: 'plate' | 'claypot' | 'bowl' | 'hotpot' | 'fruit';
   canCarryOverDinner?: boolean; // kho, rim, sốt can be cooked extra at lunch for dinner
@@ -89,7 +89,7 @@ export interface MarketChecklistItem {
   name: string;
   amount: number;
   unit: string;
-  price: number;
+  price: number | null; // null = chưa có ước tính
   stall: MarketStall;
   emoji: string;
   checked: boolean;

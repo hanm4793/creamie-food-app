@@ -170,12 +170,19 @@ export const MSG_NO_COMBO = 'Chóe chưa tìm được mâm phù hợp, thử đ
 export const MSG_LOCK_CONFLICT = 'Các món đã khoá không ghép được vào một mâm hợp lệ, thử bỏ bớt khoá nhé!';
 
 /** Tạo mâm mới (hoặc đổi cả mâm khi có khoá). Không bao giờ bỏ ràng buộc cứng. */
+/** Khoá nhận diện mâm (không phụ thuộc thứ tự). */
+export function tupleKey(ids: string[]): string {
+  return [...ids].sort().join('|');
+}
+
 export function generateMeal(opts: {
   pool: EngineDish[];
   n: number;
   mode: V3Mode;
   lockedIds?: string[];
   recentIds?: ReadonlySet<string>;
+  /** Mâm hiện tại: đổi cả mâm thì tránh trả lại đúng mâm này khi còn lựa chọn khác. */
+  avoidIds?: string[];
   rng?: Rng;
 }): GenerateResult {
   const locked = opts.lockedIds ?? [];
@@ -183,7 +190,12 @@ export function generateMeal(opts: {
   if (locked.length > opts.n || locked.some((id) => !poolIds.has(id))) {
     return { status: 'locked_conflict', message: MSG_LOCK_CONFLICT };
   }
-  const combos = enumerateValidCombos(opts.pool, opts.n, opts.mode, locked, opts.recentIds ?? new Set());
+  let combos = enumerateValidCombos(opts.pool, opts.n, opts.mode, locked, opts.recentIds ?? new Set());
+  if (opts.avoidIds && opts.avoidIds.length > 0) {
+    const avoid = tupleKey(opts.avoidIds);
+    const others = combos.filter((c) => tupleKey(c.tuple.map((d) => d.id)) !== avoid);
+    if (others.length > 0) combos = others;
+  }
   if (combos.length === 0) {
     return locked.length > 0
       ? { status: 'locked_conflict', message: MSG_LOCK_CONFLICT }

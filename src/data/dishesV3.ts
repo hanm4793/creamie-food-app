@@ -1,5 +1,4 @@
-// Dữ liệu V3 (Round 1): 39 món seed từ V2 HTML (ưu tiên) gộp với kho repo, đã loại trùng. Sinh bởi script một lần; sửa tay được.
-// Ghi chú: seed-only chưa có giá/quầy/ảnh (price=0, image=placeholder); 11 món gộp dùng tag và thời gian của V2; 13 món chỉ có ở kho dùng tag V2 cũ + prepMinutes của repo.
+// AUTO-GENERATED từ V2 HTML seed (39 món) + kho repo. Sinh bởi script một lần. Vegan undefined = chưa xác minh.
 import type { Recipe } from '../types';
 
 export type V3Role = 'main' | 'side' | 'vegetable' | 'soup';
@@ -15,7 +14,7 @@ export interface DishTagsV3 {
   hasVegetables: boolean;
   providesBroth: boolean;
   minutes: number;
-  vegan: boolean;
+  vegan?: boolean; // true/false chỉ khi repo đã đánh dấu; undefined = chưa xác minh
   source: 'seed' | 'kho' | 'merged';
 }
 
@@ -45,54 +44,54 @@ export const DISH_TAGS_V3: Record<string, DishTagsV3> = {
   'rau-muong-xao-toi': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 10, vegan: true, source: 'merged' }, // Rau muống xào tỏi [seed d11]
   'thit-kho-trung-cut': { roles: ['main'], flavor: 'bold', proteins: ['pork', 'egg'], method: 'kho', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 45, vegan: false, source: 'merged' }, // Thịt kho trứng cút [seed d1]
   'trung-chien-hanh': { roles: ['side'], flavor: 'light', proteins: ['egg'], method: 'chien', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 10, vegan: false, source: 'merged' }, // Trứng chiên hành lá [seed d26]
-  'bap-cai-luoc-cham-trung-dam-mam': { roles: ['vegetable', 'soup'], flavor: 'light', proteins: [], method: 'luoc', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: false, source: 'seed' }, // Bắp cải luộc chấm trứng dằm mắm [seed d9]
-  'ca-com-rim-mam-duong': { roles: ['side'], flavor: 'bold', proteins: ['fish'], method: 'rim', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Cá cơm rim mắm đường [seed d28]
-  'ca-dieu-hong-sot-ca-chua': { roles: ['main'], flavor: 'medium', proteins: ['fish'], method: 'sot', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 35, vegan: false, source: 'seed' }, // Cá diêu hồng sốt cà chua [seed d20]
-  'ca-tim-om-thit-ba-chi': { roles: ['main', 'side'], flavor: 'bold', proteins: ['pork'], method: 'om', richness: 'medium', hasVegetables: true, providesBroth: false, minutes: 35, vegan: false, source: 'seed' }, // Cà tím om thịt ba chỉ [seed d30]
-  'cai-thia-xao-dau-hao': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Cải thìa xào dầu hào [seed d38]
-  'canh-bi-xanh-nau-tom': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['shrimp'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 20, vegan: false, source: 'seed' }, // Canh bí xanh nấu tôm [seed d32]
-  'canh-ca-chua-trung': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['egg'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: false, source: 'seed' }, // Canh cà chua trứng [seed d31]
-  'canh-cai-xanh-thit-bam': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['pork'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: false, source: 'seed' }, // Canh cải xanh thịt băm [seed d34]
-  'canh-ngao-nau-chua': { roles: ['soup', 'vegetable'], flavor: 'medium', proteins: ['clam'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 25, vegan: false, source: 'seed' }, // Canh ngao nấu chua [seed d33]
-  'cha-la-lot': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'chien', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 40, vegan: false, source: 'seed' }, // Chả lá lốt [seed d7]
-  'dau-co-ve-xao-toi': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Đậu cô ve xào tỏi [seed d37]
-  'dau-phu-ran-gion': { roles: ['side'], flavor: 'light', proteins: ['tofu'], method: 'chien', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Đậu phụ rán giòn [seed d15]
-  'dau-phu-sot-ca-chua': { roles: ['side'], flavor: 'medium', proteins: ['tofu'], method: 'sot', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Đậu phụ sốt cà chua [seed d27]
-  'ga-rang-gung': { roles: ['main'], flavor: 'bold', proteins: ['chicken'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 35, vegan: false, source: 'seed' }, // Gà rang gừng [seed d18]
-  'kho-quet-top-mo': { roles: ['side'], flavor: 'bold', proteins: ['pork'], method: 'kho', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 25, vegan: false, source: 'seed' }, // Kho quẹt tóp mỡ [seed d29]
-  'muc-xao-dua-can-tay': { roles: ['main'], flavor: 'medium', proteins: ['squid'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 25, vegan: false, source: 'seed' }, // Mực xào dứa, cần tây [seed d25]
-  'nom-su-hao-ca-rot': { roles: ['side', 'vegetable'], flavor: 'light', proteins: [], method: 'tron', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Nộm su hào cà rốt [seed d16]
-  'rau-cu-luoc-cham-kho-quet': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'luoc', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Rau củ luộc chấm kho quẹt [seed d39]
-  'su-su-xao-trung': { roles: ['vegetable'], flavor: 'light', proteins: ['egg'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Su su xào trứng [seed d36]
-  'suon-xao-chua-ngot': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'xao', richness: 'medium', hasVegetables: true, providesBroth: false, minutes: 40, vegan: false, source: 'seed' }, // Sườn xào chua ngọt [seed d22]
-  'thit-bam-rang-hanh': { roles: ['main'], flavor: 'medium', proteins: ['pork'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Thịt băm rang hành [seed d23]
-  'thit-bo-xao-dau-que': { roles: ['main', 'vegetable'], flavor: 'medium', proteins: ['beef'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Thịt bò xào đậu que [seed d8]
-  'thit-bo-xao-hanh-tay': { roles: ['main'], flavor: 'medium', proteins: ['beef'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Thịt bò xào hành tây [seed d17]
-  'thit-luoc-cham-mam': { roles: ['main'], flavor: 'light', proteins: ['pork'], method: 'luoc', richness: 'low', hasVegetables: false, providesBroth: false, minutes: 25, vegan: false, source: 'seed' }, // Thịt luộc chấm mắm [seed d19]
-  'thit-rang-chay-canh': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'rang', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 28, vegan: false, source: 'seed' }, // Thịt rang cháy cạnh [seed d5]
-  'tom-rang-bo-toi': { roles: ['main'], flavor: 'medium', proteins: ['shrimp'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 20, vegan: false, source: 'seed' }, // Tôm rang bơ tỏi [seed d21]
-  'tom-rim-thit': { roles: ['main'], flavor: 'medium', proteins: ['shrimp', 'pork'], method: 'rim', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 25, vegan: false, source: 'seed' }, // Tôm rim thịt [seed d6]
-  'trung-chien-thit-bam': { roles: ['side'], flavor: 'medium', proteins: ['pork', 'egg'], method: 'chien', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: false, source: 'seed' }, // Trứng chiên thịt băm [seed d4]
+  'bap-cai-luoc-cham-trung-dam-mam': { roles: ['vegetable', 'soup'], flavor: 'light', proteins: [], method: 'luoc', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: undefined, source: 'seed' }, // Bắp cải luộc chấm trứng dằm mắm [seed d9]
+  'ca-com-rim-mam-duong': { roles: ['side'], flavor: 'bold', proteins: ['fish'], method: 'rim', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Cá cơm rim mắm đường [seed d28]
+  'ca-dieu-hong-sot-ca-chua': { roles: ['main'], flavor: 'medium', proteins: ['fish'], method: 'sot', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 35, vegan: undefined, source: 'seed' }, // Cá diêu hồng sốt cà chua [seed d20]
+  'ca-tim-om-thit-ba-chi': { roles: ['main', 'side'], flavor: 'bold', proteins: ['pork'], method: 'om', richness: 'medium', hasVegetables: true, providesBroth: false, minutes: 35, vegan: undefined, source: 'seed' }, // Cà tím om thịt ba chỉ [seed d30]
+  'cai-thia-xao-dau-hao': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Cải thìa xào dầu hào [seed d38]
+  'canh-bi-xanh-nau-tom': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['shrimp'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 20, vegan: undefined, source: 'seed' }, // Canh bí xanh nấu tôm [seed d32]
+  'canh-ca-chua-trung': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['egg'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: undefined, source: 'seed' }, // Canh cà chua trứng [seed d31]
+  'canh-cai-xanh-thit-bam': { roles: ['soup', 'vegetable'], flavor: 'light', proteins: ['pork'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 15, vegan: undefined, source: 'seed' }, // Canh cải xanh thịt băm [seed d34]
+  'canh-ngao-nau-chua': { roles: ['soup', 'vegetable'], flavor: 'medium', proteins: ['clam'], method: 'nau', richness: 'low', hasVegetables: true, providesBroth: true, minutes: 25, vegan: undefined, source: 'seed' }, // Canh ngao nấu chua [seed d33]
+  'cha-la-lot': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'chien', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 40, vegan: undefined, source: 'seed' }, // Chả lá lốt [seed d7]
+  'dau-co-ve-xao-toi': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Đậu cô ve xào tỏi [seed d37]
+  'dau-phu-ran-gion': { roles: ['side'], flavor: 'light', proteins: ['tofu'], method: 'chien', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Đậu phụ rán giòn [seed d15]
+  'dau-phu-sot-ca-chua': { roles: ['side'], flavor: 'medium', proteins: ['tofu'], method: 'sot', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Đậu phụ sốt cà chua [seed d27]
+  'ga-rang-gung': { roles: ['main'], flavor: 'bold', proteins: ['chicken'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 35, vegan: undefined, source: 'seed' }, // Gà rang gừng [seed d18]
+  'kho-quet-top-mo': { roles: ['side'], flavor: 'bold', proteins: ['pork'], method: 'kho', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 25, vegan: undefined, source: 'seed' }, // Kho quẹt tóp mỡ [seed d29]
+  'muc-xao-dua-can-tay': { roles: ['main'], flavor: 'medium', proteins: ['squid'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 25, vegan: undefined, source: 'seed' }, // Mực xào dứa, cần tây [seed d25]
+  'nom-su-hao-ca-rot': { roles: ['side', 'vegetable'], flavor: 'light', proteins: [], method: 'tron', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Nộm su hào cà rốt [seed d16]
+  'rau-cu-luoc-cham-kho-quet': { roles: ['vegetable'], flavor: 'light', proteins: [], method: 'luoc', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Rau củ luộc chấm kho quẹt [seed d39]
+  'su-su-xao-trung': { roles: ['vegetable'], flavor: 'light', proteins: ['egg'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Su su xào trứng [seed d36]
+  'suon-xao-chua-ngot': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'xao', richness: 'medium', hasVegetables: true, providesBroth: false, minutes: 40, vegan: undefined, source: 'seed' }, // Sườn xào chua ngọt [seed d22]
+  'thit-bam-rang-hanh': { roles: ['main'], flavor: 'medium', proteins: ['pork'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Thịt băm rang hành [seed d23]
+  'thit-bo-xao-dau-que': { roles: ['main', 'vegetable'], flavor: 'medium', proteins: ['beef'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Thịt bò xào đậu que [seed d8]
+  'thit-bo-xao-hanh-tay': { roles: ['main'], flavor: 'medium', proteins: ['beef'], method: 'xao', richness: 'low', hasVegetables: true, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Thịt bò xào hành tây [seed d17]
+  'thit-luoc-cham-mam': { roles: ['main'], flavor: 'light', proteins: ['pork'], method: 'luoc', richness: 'low', hasVegetables: false, providesBroth: false, minutes: 25, vegan: undefined, source: 'seed' }, // Thịt luộc chấm mắm [seed d19]
+  'thit-rang-chay-canh': { roles: ['main'], flavor: 'bold', proteins: ['pork'], method: 'rang', richness: 'high', hasVegetables: false, providesBroth: false, minutes: 28, vegan: undefined, source: 'seed' }, // Thịt rang cháy cạnh [seed d5]
+  'tom-rang-bo-toi': { roles: ['main'], flavor: 'medium', proteins: ['shrimp'], method: 'rang', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 20, vegan: undefined, source: 'seed' }, // Tôm rang bơ tỏi [seed d21]
+  'tom-rim-thit': { roles: ['main'], flavor: 'medium', proteins: ['shrimp', 'pork'], method: 'rim', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 25, vegan: undefined, source: 'seed' }, // Tôm rim thịt [seed d6]
+  'trung-chien-thit-bam': { roles: ['side'], flavor: 'medium', proteins: ['pork', 'egg'], method: 'chien', richness: 'medium', hasVegetables: false, providesBroth: false, minutes: 15, vegan: undefined, source: 'seed' }, // Trứng chiên thịt băm [seed d4]
 };
 
-/** Món seed mới (không có trong kho cũ), dùng ingredients/steps từ V2. Giá = 0 vì V2 chưa có giá. */
+/** Món seed mới: công thức từ V2. Giá/kcal = null (chưa có ước tính, không đoán). */
 export const SEED_ONLY_RECIPES: Recipe[] = [
   {
     id: "trung-chien-thit-bam",
     name: "Trứng chiên thịt băm",
     category: "side",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Trứng gà",
         amount: 4,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -100,7 +99,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Thịt băm",
         amount: 150,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -108,7 +107,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -116,7 +115,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -133,17 +132,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Thịt rang cháy cạnh",
     category: "main",
     prepMinutes: 28,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt ba chỉ",
         amount: 350,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -151,7 +150,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 3,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -159,7 +158,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 2,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -167,7 +166,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm ngon",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -175,7 +174,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 2,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -183,7 +182,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hạt nêm",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -191,7 +190,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hạt tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -199,7 +198,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước lọc",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -207,7 +206,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Ớt tươi",
         amount: 1,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -226,17 +225,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Tôm rim thịt",
     category: "main",
     prepMinutes: 25,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Tôm tươi",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -244,7 +243,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Thịt ba chỉ",
         amount: 150,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -252,7 +251,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -260,7 +259,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -268,7 +267,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -286,17 +285,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Chả lá lốt",
     category: "main",
     prepMinutes: 40,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt băm",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -304,7 +303,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Lá lốt",
         amount: 20,
         unit: "lá",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -312,7 +311,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím băm",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -320,7 +319,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -328,7 +327,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -345,17 +344,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Thịt bò xào đậu que",
     category: "main",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt bò",
         amount: 250,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -363,7 +362,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đậu que",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -371,7 +370,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 3,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -379,7 +378,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu hào",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -387,7 +386,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -405,17 +404,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Bắp cải luộc chấm trứng dằm mắm",
     category: "soup",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "bowl",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Bắp cải",
         amount: 450,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -423,7 +422,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Trứng gà",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -431,7 +430,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -439,7 +438,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước lọc",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -447,7 +446,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -455,7 +454,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Gừng",
         amount: 3,
         unit: "lá",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -473,17 +472,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Đậu phụ rán giòn",
     category: "side",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Đậu phụ",
         amount: 3,
         unit: "miếng",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -491,7 +490,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu ăn",
         amount: 3,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -499,7 +498,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm chấm",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -507,7 +506,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -524,17 +523,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Nộm su hào cà rốt",
     category: "side",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Su hào",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -542,7 +541,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cà rốt",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -550,7 +549,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Rau thơm",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -558,7 +557,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Giấm",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -566,7 +565,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -574,7 +573,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -582,7 +581,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Lạc rang",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -600,17 +599,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Thịt bò xào hành tây",
     category: "main",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt bò",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -618,7 +617,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tây",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -626,7 +625,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 2,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -634,7 +633,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu hào",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -642,7 +641,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -650,7 +649,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -668,17 +667,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Gà rang gừng",
     category: "main",
     prepMinutes: 35,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Đùi/cánh gà",
         amount: 600,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -686,7 +685,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Gừng",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -694,7 +693,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -702,7 +701,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -710,7 +709,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -718,7 +717,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -736,17 +735,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Thịt luộc chấm mắm",
     category: "main",
     prepMinutes: 25,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt ba chỉ hoặc thịt mông",
         amount: 400,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -754,7 +753,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Gừng",
         amount: 2,
         unit: "lá",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -762,7 +761,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -770,7 +769,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm ngon",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -778,7 +777,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Chanh",
         amount: 0.5,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -786,7 +785,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi ớt băm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -804,17 +803,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Cá diêu hồng sốt cà chua",
     category: "main",
     prepMinutes: 35,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cá diêu hồng",
         amount: 1,
         unit: "con",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -822,7 +821,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cà chua",
         amount: 3,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -830,7 +829,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -838,7 +837,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -846,7 +845,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -854,7 +853,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá, thì là",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -873,17 +872,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Tôm rang bơ tỏi",
     category: "main",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Tôm tươi",
         amount: 400,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -891,7 +890,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Bơ",
         amount: 20,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -899,7 +898,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi băm",
         amount: 4,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -907,7 +906,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -915,7 +914,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -933,17 +932,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Sườn xào chua ngọt",
     category: "main",
     prepMinutes: 40,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Sườn non",
         amount: 500,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -951,7 +950,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dứa",
         amount: 0.5,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -959,7 +958,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Ớt chuông",
         amount: 1,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -967,7 +966,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tây",
         amount: 0.5,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -975,7 +974,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cà chua",
         amount: 1,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -983,7 +982,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tương cà",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -991,7 +990,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Giấm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -999,7 +998,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1007,7 +1006,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1026,17 +1025,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Thịt băm rang hành",
     category: "main",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Thịt băm",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1044,7 +1043,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1052,7 +1051,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 2,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1060,7 +1059,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1068,7 +1067,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1076,7 +1075,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1093,17 +1092,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Mực xào dứa, cần tây",
     category: "main",
     prepMinutes: 25,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Mực tươi",
         amount: 400,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1111,7 +1110,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dứa",
         amount: 0.3,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1119,7 +1118,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cần tây",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1127,7 +1126,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 3,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1135,7 +1134,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu hào",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1143,7 +1142,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1161,17 +1160,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Đậu phụ sốt cà chua",
     category: "side",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Đậu phụ",
         amount: 3,
         unit: "miếng",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -1179,7 +1178,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cà chua",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1187,7 +1186,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1195,7 +1194,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1203,7 +1202,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 0.5,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1211,7 +1210,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -1229,17 +1228,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Cá cơm rim mắm đường",
     category: "side",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cá cơm tươi",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -1247,7 +1246,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1255,7 +1254,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1263,7 +1262,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1271,7 +1270,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Ớt",
         amount: 1,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -1289,17 +1288,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Kho quẹt tóp mỡ",
     category: "side",
     prepMinutes: 25,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Tóp mỡ",
         amount: 100,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -1307,7 +1306,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm ngon",
         amount: 3,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1315,7 +1314,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 2,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1323,7 +1322,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1331,7 +1330,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tiêu",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1339,7 +1338,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Ớt băm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -1357,17 +1356,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Cà tím om thịt ba chỉ",
     category: "main",
     prepMinutes: 35,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cà tím",
         amount: 3,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1375,7 +1374,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Thịt ba chỉ",
         amount: 200,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1383,7 +1382,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 2,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1391,7 +1390,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1399,7 +1398,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Đường",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1407,7 +1406,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá, tía tô",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -1426,17 +1425,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Canh cà chua trứng",
     category: "soup",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "bowl",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cà chua",
         amount: 3,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1444,7 +1443,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Trứng gà",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -1452,7 +1451,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1460,7 +1459,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hạt nêm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1478,17 +1477,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Canh bí xanh nấu tôm",
     category: "soup",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "bowl",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Bí xanh",
         amount: 400,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1496,7 +1495,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tôm tươi",
         amount: 150,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1504,7 +1503,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1512,7 +1511,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hạt nêm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1530,17 +1529,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Canh ngao nấu chua",
     category: "soup",
     prepMinutes: 25,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "bowl",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Ngao",
         amount: 500,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1548,7 +1547,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Cà chua",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1556,7 +1555,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Me hoặc sấu",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1564,7 +1563,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành lá, thì là",
         amount: 1,
         unit: "nhánh",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1572,7 +1571,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       }
@@ -1590,17 +1589,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Canh cải xanh thịt băm",
     category: "soup",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "bowl",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cải xanh (cải bẹ xanh)",
         amount: 300,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1608,7 +1607,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Thịt băm",
         amount: 150,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "meat_seafood",
         emoji: "🥩"
       },
@@ -1616,7 +1615,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hành tím",
         amount: 1,
         unit: "củ",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1624,7 +1623,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Hạt nêm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1642,17 +1641,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Su su xào trứng",
     category: "side",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Su su",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1660,7 +1659,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Trứng gà",
         amount: 2,
         unit: "quả",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       },
@@ -1668,7 +1667,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 2,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1676,7 +1675,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1693,17 +1692,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Đậu cô ve xào tỏi",
     category: "side",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Đậu cô ve (đậu que)",
         amount: 350,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1711,7 +1710,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 3,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1719,7 +1718,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu ăn",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1727,7 +1726,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Nước mắm",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1744,17 +1743,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Cải thìa xào dầu hào",
     category: "side",
     prepMinutes: 15,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Cải thìa",
         amount: 400,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1762,7 +1761,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Tỏi",
         amount: 3,
         unit: "tép",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1770,7 +1769,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu hào",
         amount: 1.5,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1778,7 +1777,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Dầu ăn",
         amount: 1,
         unit: "tbsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       }
@@ -1795,17 +1794,17 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
     name: "Rau củ luộc chấm kho quẹt",
     category: "side",
     prepMinutes: 20,
-    kcalPerPerson: 0,
-    image: "/assets/dishes/_placeholder.svg",
+    kcalPerPerson: null,
+    image: "/assets/dishes/placeholder-dish.svg",
     vesselType: "plate",
     tags: {},
-    creamieNote: "Món mới từ dữ liệu V2, chưa có ghi chú của Creamie.",
+    creamieNote: "Công thức từ dữ liệu V2. Chưa có ghi chú riêng.",
     ingredients: [
       {
         name: "Rau củ tổng hợp (bắp cải, cà rốt, đậu que, su su...)",
         amount: 500,
         unit: "g",
-        price: 0,
+        price: null,
         stall: "veggie_fruit",
         emoji: "🥬"
       },
@@ -1813,7 +1812,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Muối",
         amount: 1,
         unit: "tsp",
-        price: 0,
+        price: null,
         stall: "spice_rice",
         emoji: "🧂"
       },
@@ -1821,7 +1820,7 @@ export const SEED_ONLY_RECIPES: Recipe[] = [
         name: "Kho quẹt tóp mỡ (có sẵn)",
         amount: 1,
         unit: "miếng",
-        price: 0,
+        price: null,
         stall: "tofu_dry",
         emoji: "🧈"
       }

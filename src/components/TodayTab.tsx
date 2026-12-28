@@ -10,13 +10,17 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { MealTrayStage } from './MealTrayStage';
+import { ChoeTrayPanel, roleLabelOf } from './ChoeTrayPanel';
+import type { ChoeTray, DishCount } from '../utils/choeTrayStore';
 import { CreamieMascotCard } from './CreamieMascotCard';
 import { PortionCustomizer } from './PortionCustomizer';
 import { RICE_OPTIONS } from '../data/dietModes';
+import { RECIPE_MAP } from '../data/recipes';
 import {
   calculateMealSummary,
   formatVietnameseDateHeader,
   formatVND,
+  formatVNDOrPending,
   getDishScaledStats,
 } from '../utils/mealEngine';
 import type {
@@ -26,7 +30,20 @@ import type {
   Recipe,
 } from '../types';
 
+/** Mâm tối V3 (2–4 món): chỉ truyền khi đang ở bữa tối. */
+export interface ChoeDinnerView {
+  tray: ChoeTray;
+  onRerollTray: () => void;
+  onToggleLock: (dishId: string) => void;
+  onRerollDish: (dishId: string) => void;
+  onChangeCount: (count: DishCount) => void;
+  onChangeMode: (mode: ChoeTray['mode']) => void;
+  onChangePeople: (people: number) => void;
+  onOpenRecipe: (recipe: Recipe, dishId: string) => void;
+}
+
 interface TodayTabProps {
+  choe?: ChoeDinnerView;
   selectedDateISO: string;
   todayISO: string;
   mealType: 'lunch' | 'dinner';
@@ -49,6 +66,7 @@ interface TodayTabProps {
 }
 
 export const TodayTab: React.FC<TodayTabProps> = ({
+  choe,
   selectedDateISO,
   todayISO,
   mealType,
@@ -72,23 +90,40 @@ export const TodayTab: React.FC<TodayTabProps> = ({
   const dateHeader = formatVietnameseDateHeader(selectedDateISO, todayISO);
   const activeCourses = mealType === 'lunch' ? lunchCourses : dinnerCourses;
 
+  // Bữa tối V3 dùng số người riêng của mâm (mặc định 2); bữa trưa dùng prefs như cũ.
+  const isChoeDinner = mealType === 'dinner' && !!choe;
+  const dinnerPrefs: PortionPreferences = choe ? { ...prefs, peopleCount: choe.tray.people } : prefs;
+  const currentPrefs = isChoeDinner ? dinnerPrefs : prefs;
+
   const lunchSummary = calculateMealSummary(lunchCourses, prefs);
-  const dinnerSummary = calculateMealSummary(dinnerCourses, prefs);
+  const dinnerSummary = calculateMealSummary(dinnerCourses, dinnerPrefs);
   const currentSummary = mealType === 'lunch' ? lunchSummary : dinnerSummary;
 
-  const fullDayCost = lunchSummary.totalCost + dinnerSummary.totalCost;
+  const fullDayCost =
+    lunchSummary.totalCost !== null && dinnerSummary.totalCost !== null
+      ? lunchSummary.totalCost + dinnerSummary.totalCost
+      : null;
   const fullDayKcalPerPerson =
-    lunchSummary.kcalPerPerson + dinnerSummary.kcalPerPerson;
+    lunchSummary.kcalPerPerson !== null && dinnerSummary.kcalPerPerson !== null
+      ? lunchSummary.kcalPerPerson + dinnerSummary.kcalPerPerson
+      : null;
 
   const currentRice =
     RICE_OPTIONS.find((r) => r.id === prefs.riceId) ?? RICE_OPTIONS[0];
 
-  const animationKey = `${selectedDateISO}-${mealType}-${activeCourses.main}-${activeCourses.soup}-${activeCourses.middle}-${activeCourses.side}-${activeCourses.dessert}`;
+  const animationKey = isChoeDinner
+    ? `${selectedDateISO}-dinner-v3-${choe!.tray.dishIds.join('-')}`
+    : `${selectedDateISO}-${mealType}-${activeCourses.main}-${activeCourses.soup}-${activeCourses.middle}-${activeCourses.side}-${activeCourses.dessert}`;
 
   const adjustPeople = (delta: number) => {
+    if (isChoeDinner) {
+      choe!.onChangePeople(Math.min(12, Math.max(1, choe!.tray.people + delta)));
+      return;
+    }
     const next = Math.min(12, Math.max(1, prefs.peopleCount + delta));
     onChangePrefs({ ...prefs, peopleCount: next });
   };
+  const peopleCount = currentPrefs.peopleCount;
 
   return (
     <div
@@ -142,8 +177,30 @@ export const TodayTab: React.FC<TodayTabProps> = ({
           activeRecipes={currentSummary.activeRecipes}
           isBrownRice={!!currentRice.isBrownRice}
           onSelectDish={(recipe, slot) => onOpenRecipe(recipe, slot)}
-          onShuffleTray={onShuffleTray}
+          onShuffleTray={isChoeDinner ? choe!.onRerollTray : onShuffleTray}
+          plates={
+            isChoeDinner
+              ? choe!.tray.dishIds.flatMap((id) => {
+                  const recipe = RECIPE_MAP[id];
+                  return recipe
+                    ? [{ key: id, recipe, label: '', locked: choe!.tray.locks.includes(id) }]
+                    : [];
+                })
+              : undefined
+          }
+          onSelectPlate={isChoeDinner ? (recipe, key) => choe!.onOpenRecipe(recipe, key) : undefined}
         />
+
+        {isChoeDinner && <ChoeTrayPanel
+          tray={choe!.tray}
+          prefs={dinnerPrefs}
+          onRerollTray={choe!.onRerollTray}
+          onToggleLock={choe!.onToggleLock}
+          onRerollDish={choe!.onRerollDish}
+          onChangeCount={choe!.onChangeCount}
+          onChangeMode={choe!.onChangeMode}
+          onOpenRecipe={choe!.onOpenRecipe}
+        />}
 
         {/* Bữa trưa / Bữa tối Segmented Toggle */}
         <div className="grid grid-cols-2 gap-2.5">
@@ -186,8 +243,8 @@ export const TodayTab: React.FC<TodayTabProps> = ({
       <div className={isDesktopWide ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
         {/* 5-Course Summary Card + Total Cost + People Stepper */}
         <div className="cozy-card p-4 space-y-4">
-          {/* 5 Course Rows */}
-          <div className="divide-y divide-[#EFE1CF]">
+          {/* 5 Course Rows (bữa trưa V1; bữa tối V3 hiển thị thẻ món bên trái) */}
+          {!isChoeDinner && <div className="divide-y divide-[#EFE1CF]">
             {currentSummary.activeRecipes.map(({ slot, label, recipe }) => (
               <div
                 key={slot}
@@ -215,34 +272,34 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                 </button>
               </div>
             ))}
-          </div>
+          </div>}
 
           {/* Dynamic Price & Kcal Summary (Matches Video 00:07 - 00:10) */}
           <div className="pt-3 border-t-2 border-dashed border-[#EDE0CE]">
             <div className="flex items-baseline gap-2 flex-wrap">
               <span className="font-display font-extrabold text-3xl text-[#E24826]">
-                {formatVND(currentSummary.totalCost)}
+                {formatVNDOrPending(currentSummary.totalCost)}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-[#FFF2E3] border border-[#ECCFB1] text-xs font-extrabold text-[#7E563A]">
-                {prefs.peopleCount} người · {mealType === 'lunch' ? 'Bữa trưa' : 'Bữa tối'}
+                {peopleCount} người · {mealType === 'lunch' ? 'Bữa trưa' : 'Bữa tối'}
               </span>
             </div>
             <p className="text-xs sm:text-[13px] font-bold text-[#6F4E37] mt-1 leading-relaxed">
               Mỗi người khoảng{' '}
               <span className="font-extrabold text-[#3E2717]">
-                {formatVND(currentSummary.costPerPerson)}
+                {formatVNDOrPending(currentSummary.costPerPerson)}
               </span>
               ,{' '}
               <span className="font-extrabold text-[#3E2717]">
-                {currentSummary.kcalPerPerson.toLocaleString('vi-VN')} kcal
+                {currentSummary.kcalPerPerson === null ? 'chưa đủ dữ liệu kcal' : `${currentSummary.kcalPerPerson.toLocaleString('vi-VN')} kcal`}
               </span>
               . Cả ngày hai bữa:{' '}
               <span className="font-extrabold text-[#3E2717]">
-                {formatVND(fullDayCost)}
+                {formatVNDOrPending(fullDayCost)}
               </span>
               , mỗi người{' '}
               <span className="font-extrabold text-[#3E2717]">
-                {fullDayKcalPerPerson.toLocaleString('vi-VN')} kcal
+                {fullDayKcalPerPerson === null ? 'chưa đủ dữ liệu' : `${fullDayKcalPerPerson.toLocaleString('vi-VN')} kcal`}
               </span>
               .
             </p>
@@ -260,7 +317,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                 <Minus className="w-4 h-4" />
               </button>
               <span className="px-4 font-display font-extrabold text-base text-[#3E2717] min-w-[96px] text-center">
-                {prefs.peopleCount} người
+                {peopleCount} người
               </span>
               <button
                 type="button"
@@ -312,7 +369,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="font-display font-extrabold text-lg text-[#3F2818]">
-              Chi tiết món & nguyên liệu ({prefs.peopleCount} người)
+              Chi tiết món & nguyên liệu ({peopleCount} người)
             </h3>
             <span className="text-xs font-bold text-[#8E6A4E]">
               Chạm món để xem bước nấu
@@ -320,7 +377,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
           </div>
 
           {currentSummary.activeRecipes.map(({ slot, label, recipe }) => {
-            const stats = getDishScaledStats(recipe, prefs);
+            const stats = getDishScaledStats(recipe, currentPrefs);
             return (
               <div
                 key={`${slot}-${recipe.id}`}
@@ -350,7 +407,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                 <div className="p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#8B684D]">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span>{label}</span>
+                      <span>{isChoeDinner ? roleLabelOf(recipe.id) : label}</span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Clock className="w-3 h-3" />
@@ -359,11 +416,11 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                       <span>·</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Flame className="w-3 h-3" />
-                        {stats.kcalPerPerson} kcal/người
+                        {stats.kcalPerPerson === null ? 'chưa có kcal' : `${stats.kcalPerPerson} kcal/người`}
                       </span>
                     </div>
                     <span className="font-display font-extrabold text-lg text-[#E24826]">
-                      {formatVND(stats.totalPrice)}
+                      {formatVNDOrPending(stats.totalPrice)}
                     </span>
                   </div>
 
@@ -400,7 +457,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                             {ing.amount} {ing.unit}
                           </span>
                           <span className="text-xs font-bold text-[#8E6C51] w-16 text-right">
-                            {formatVND(ing.price)}
+                            {formatVNDOrPending(ing.price)}
                           </span>
                         </div>
                       </div>
