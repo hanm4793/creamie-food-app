@@ -10,31 +10,44 @@ jobs:
   deploy:
     name: Build & Deploy to Vercel (Production)
     runs-on: ubuntu-latest
-    # Runs automatically when VERCEL_TOKEN is configured in GitHub Secrets.
-    # If native Vercel Git Integration is connected instead, Vercel builds main directly and this job skips cleanly without failing checks.
-    if: ${{ secrets.VERCEL_TOKEN != '' }}
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || 'team_E98wioclak786VCIFMhtAvZf' }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID || 'prj_kUdEsbClJ4ApOgtXC0DKnIG2K1mK' }}
+      VERCEL_ORG_ID: team_E98wioclak786VCIFMhtAvZf
+      VERCEL_PROJECT_ID: prj_kUdEsbClJ4ApOgtXC0DKnIG2K1mK
     steps:
+      - name: Check VERCEL_TOKEN secret
+        id: check_token
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "has_token=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::VERCEL_TOKEN secret is not set yet. Add VERCEL_TOKEN in GitHub Repo Settings -> Secrets and variables -> Actions."
+          else
+            echo "has_token=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.check_token.outputs.has_token == 'true'
         uses: actions/checkout@v4
 
       - name: Setup Node.js 22
+        if: steps.check_token.outputs.has_token == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@41
+        if: steps.check_token.outputs.has_token == 'true'
+        run: npm install --global vercel@latest
 
       - name: Pull Vercel Production Environment
-        run: vercel pull --yes --environment=production
+        if: steps.check_token.outputs.has_token == 'true'
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
       - name: Build Project Artifacts
-        run: vercel build --prod
+        if: steps.check_token.outputs.has_token == 'true'
+        run: vercel build --prod --token="$VERCEL_TOKEN"
 
       - name: Deploy Prebuilt Output to Vercel Production
-        run: vercel deploy --prebuilt --prod --yes
+        if: steps.check_token.outputs.has_token == 'true'
+        run: vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
