@@ -591,6 +591,17 @@ export const App: React.FC = () => {
       case 'recipes':
         return (
           <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <img
+                src="/assets/mascot/choe/choe_recipe_book.png"
+                alt="Chóe với sổ tay món ngon"
+                width={56}
+                height={56}
+                loading="lazy"
+                className="w-14 h-14 object-contain shrink-0"
+              />
+              <p className="text-sm font-bold text-[#8A5E6B]">Sổ tay món ngon của Chóe</p>
+            </div>
             <div
               role="tablist"
               aria-label="Chế độ sổ tay"
@@ -693,12 +704,13 @@ export const App: React.FC = () => {
               onClick={() => setActiveTab('today')}
               className="flex items-center gap-2.5 text-left cursor-pointer"
             >
-              <span
-                aria-hidden="true"
-                className="w-10 h-10 rounded-2xl bg-[#FCE4EC] border-[1.5px] border-[#EBC3CD] flex items-center justify-center font-display font-extrabold text-[#8B2948]"
-              >
-                C
-              </span>
+              <img
+                src="/assets/mascot/choe/choe_logo.png"
+                alt="Chóe"
+                width={40}
+                height={40}
+                className="w-10 h-10 rounded-2xl bg-[#FCE4EC] border-[1.5px] border-[#EBC3CD] object-contain"
+              />
               <div>
                 <div className="font-display font-extrabold text-lg text-[#50333D] leading-none">
                   Bữa Tối Của Chóe
@@ -792,12 +804,13 @@ export const App: React.FC = () => {
             } flex items-center justify-between gap-2`}
           >
             <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="w-8 h-8 rounded-xl bg-[#FCE4EC] border border-[#EBC3CD] flex items-center justify-center font-display font-extrabold text-sm text-[#8B2948]"
-              >
-                C
-              </span>
+              <img
+                src="/assets/mascot/choe/choe_logo.png"
+                alt="Chóe"
+                width={32}
+                height={32}
+                className="w-8 h-8 rounded-xl bg-[#FCE4EC] border border-[#EBC3CD] object-contain"
+              />
               <span className="font-display font-extrabold text-base text-[#50333D]">
                 Bữa Tối Của Chóe
               </span>

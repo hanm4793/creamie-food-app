@@ -168,14 +168,6 @@ export const ChoeTrayPanel: React.FC<ChoeTrayPanelProps> = ({
           Tổng {totalMinutes} phút
           {hasResult ? ` (phải dưới ${limit} phút)` : ''}
         </span>
-        <button
-          type="button"
-          onClick={onRerollTray}
-          className="cozy-btn-cream px-3 py-2 font-extrabold text-sm cursor-pointer inline-flex items-center gap-1.5"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Đổi cả mâm
-        </button>
       </div>
     </div>
   );

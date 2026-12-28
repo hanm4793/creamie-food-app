@@ -93,6 +93,14 @@ export const MarketTab: React.FC<MarketTabProps> = ({
       {/* Hero đi chợ */}
       <div className="cozy-card p-4 bg-gradient-to-r from-[#FFF7EA] via-[#FFF2E5] to-[#F3F9EF]">
         <div className="flex items-center gap-3.5">
+          <img
+            src="/assets/mascot/choe/choe_shopping.png"
+            alt="Chóe đi chợ"
+            width={72}
+            height={72}
+            loading="lazy"
+            className="w-18 h-18 object-contain shrink-0"
+          />
           <div className="flex-1 min-w-0">
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/90 border border-[#EBC3CD] text-[11px] font-extrabold text-[#B83E62]">
               {sourceLabel || ' Làn đi chợ thông minh'}

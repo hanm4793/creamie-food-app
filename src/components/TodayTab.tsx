@@ -71,9 +71,18 @@ const CHOE_STATUS_TEXT: Record<ChoeStatus, { title: string; body: string }> = {
   },
 };
 
-/** Vùng linh vật: khung giữ chỗ cho 7 ảnh Chóe (Round 3). Không vẽ SVG mới. */
+/** Ảnh Chóe theo trạng thái (7 PNG đã gửi). */
+const CHOE_IMG: Record<ChoeStatus, { src: string; alt: string }> = {
+  idle: { src: '/assets/mascot/choe/choe_hello.png', alt: 'Chóe chào bạn' },
+  generating: { src: '/assets/mascot/choe/choe_thinking.png', alt: 'Chóe đang suy nghĩ chọn món' },
+  success: { src: '/assets/mascot/choe/choe_success.png', alt: 'Chóe dọn mâm xong rồi' },
+  'no-match': { src: '/assets/mascot/choe/choe_no_match.png', alt: 'Chóe chưa tìm được mâm phù hợp' },
+};
+
+/** Vùng linh vật Chóe theo trạng thái. */
 const ChoeZone: React.FC<{ status: ChoeStatus }> = ({ status }) => {
   const text = CHOE_STATUS_TEXT[status];
+  const img = CHOE_IMG[status];
   return (
     <div
       className="cozy-card-soft flex items-center gap-3 p-3"
@@ -82,15 +91,14 @@ const ChoeZone: React.FC<{ status: ChoeStatus }> = ({ status }) => {
       data-testid="choe-zone"
       data-state={status}
     >
-      <div
-        data-mascot-slot="chou"
-        aria-hidden="true"
-        className={`shrink-0 w-16 h-16 rounded-full bg-white border-[1.5px] border-dashed border-[#D9A0AC] flex items-center justify-center font-display font-extrabold text-[#8B2948] text-lg ${
-          status === 'generating' ? 'animate-choe-pulse' : ''
-        }`}
-      >
-        Chóe
-      </div>
+      <img
+        src={img.src}
+        alt={img.alt}
+        width={64}
+        height={64}
+        loading="lazy"
+        className={`shrink-0 w-16 h-16 object-contain ${status === 'generating' ? 'animate-choe-pulse' : ''}`}
+      />
       <div className="min-w-0">
         <p className="font-display font-extrabold text-base text-[#50333D] leading-tight">{text.title}</p>
         <p className="text-xs font-bold text-[#8A5E6B] mt-0.5 leading-snug">{text.body}</p>
@@ -329,7 +337,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
           {/* Dynamic Price & Kcal Summary (Matches Video 00:07 - 00:10) */}
           <div className="pt-3 border-t-2 border-dashed border-[#F3D9E0]">
             <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="font-display font-extrabold text-3xl text-[#D65376]">
+              <span className="font-display font-extrabold text-lg text-[#D65376]">
                 {formatVNDOrPending(currentSummary.totalCost)}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-[#FCE4EC] border border-[#ECCFB1] text-xs font-extrabold text-[#8A5E6B]">
