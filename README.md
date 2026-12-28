@@ -29,6 +29,15 @@ npm run dev
 
 Mở trình duyệt tại `http://localhost:5173`. Trên máy tính có sẵn nút chuyển đổi nhanh giữa **🖥️ Giao diện Web** (dashboard rộng 2 cột) và **📱 Khung Mobile** (mô phỏng màn hình điện thoại).
 
+## ☁️ Triển khai tự động trên Vercel (Auto-Deploy nhánh `main`)
+
+Dự án đã được cấu hình sẵn `vercel.json` và GitHub Actions workflow `.github/workflows/deploy-vercel.yml` gắn với Vercel project `creamie-food-app`:
+
+- **Cách 1 — Kết nối trực tiếp Vercel Git Integration (1 click)**:
+  Mở trang cài đặt Git của project tại `https://vercel.com/haku-dev/creamie-food-app/settings/git` → bấm **Connect Git Repository** → kết nối tài khoản GitHub và chọn `hanm4793/creamie-food-app` (nhánh Production: `main`).
+- **Cách 2 — Qua GitHub Actions (khi dùng 2 tài khoản GitHub & Vercel riêng biệt)**:
+  Vào GitHub repo `Settings → Secrets and variables → Actions` → tạo secret `VERCEL_TOKEN` (lấy tại `https://vercel.com/account/tokens`). Workflow `.github/workflows/deploy-vercel.yml` sẽ tự động build & deploy Production mỗi khi có commit mới trên nhánh `main`.
+
 ## 📱 Build cho Mobile (Android / iOS Capacitor & PWA)
 
 Dự án đã tích hợp sẵn **Capacitor 7** (`android/` & `ios/`) cùng **PWA (`manifest.webmanifest`)**:
