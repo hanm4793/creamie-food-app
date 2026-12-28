@@ -3,13 +3,13 @@
 @layer base {
   :root {
     --font-display: 'Baloo 2', cursive, sans-serif;
-    --font-body: 'Be Vietnam Pro', 'Nunito', sans-serif;
+    --font-body: 'Nunito', sans-serif;
   }
 
   body {
     font-family: var(--font-body);
-    background-color: #FFF7F5;
-    color: #50333D;
+    background-color: #FFF6E8;
+    color: #4A3121;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
@@ -146,26 +146,4 @@
 }
 .pt-safe-top {
   padding-top: max(env(safe-area-inset-top, 0px), 0.5rem);
-}
-
-/* Chóe UI V2: chuyển động nhẹ 150–300ms, tắt khi người dùng bật reduced motion */
-@keyframes choe-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes choe-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-.animate-choe-in {
-  animation: choe-in 260ms ease-out both;
-}
-.animate-choe-bob {
-  animation: choe-bob 1.2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-choe-in,
-  .animate-choe-bob {
-    animation: none;
-  }
 }
