@@ -109,7 +109,7 @@ export function isValidTray(tray: ChoeTray, pool: EngineDish[]): boolean {
 /** Tạo mâm mới. Nếu thất bại, trả về mâm cũ kèm thông báo (không bỏ luật). */
 export function createTray(
   previous: ChoeTray,
-  opts: { vegan: boolean; rng?: Rng; keepPreviousOnFail?: boolean }
+  opts: { vegan: boolean; rng?: Rng; keepPreviousOnFail?: boolean; recentIds?: string[] }
 ): TrayResult {
   const pool = getEnginePool(opts.vegan);
   const res = generateMeal({
@@ -118,6 +118,8 @@ export function createTray(
     mode: previous.mode,
     lockedIds: previous.locks,
     avoidIds: previous.dishIds,
+    // Ưu tiên mềm: món vừa ăn ngày trước bị trừ điểm, không bị cấm (không lách luật)
+    recentIds: new Set(opts.recentIds ?? []),
     rng: opts.rng,
   });
   if (res.status === 'ok') {
@@ -131,8 +133,8 @@ export function createTray(
 }
 
 /** Đổi cả mâm (giữ khoá). Nếu không có tổ hợp, giữ nguyên mâm cũ. */
-export function rerollTray(tray: ChoeTray, vegan: boolean, rng?: Rng): TrayResult {
-  return createTray(tray, { vegan, rng });
+export function rerollTray(tray: ChoeTray, vegan: boolean, rng?: Rng, recentIds?: string[]): TrayResult {
+  return createTray(tray, { vegan, rng, recentIds });
 }
 
 export function toggleLock(tray: ChoeTray, dishId: string): TrayResult {

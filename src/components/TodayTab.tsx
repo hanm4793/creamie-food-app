@@ -57,6 +57,7 @@ interface TodayTabProps {
   onSwapSlotDish: (slot: keyof MealCourses) => void;
   onShuffleTray: () => void;
   onShopThisDay: () => void;
+  onShopThisMeal: () => void;
 }
 
 type ChoeStatus = 'idle' | 'generating' | 'success' | 'no-match';
@@ -124,6 +125,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
   onSwapSlotDish,
   onShuffleTray,
   onShopThisDay,
+  onShopThisMeal,
 }) => {
   const dateHeader = formatVietnameseDateHeader(selectedDateISO, todayISO);
   const activeCourses = mealType === 'lunch' ? lunchCourses : dinnerCourses;
@@ -390,6 +392,13 @@ export const TodayTab: React.FC<TodayTabProps> = ({
             </div>
 
             <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onShopThisMeal}
+                className="cozy-btn-cream py-3 px-3 font-display font-extrabold text-sm cursor-pointer"
+              >
+                Đi chợ bữa này
+              </button>
               <button
                 type="button"
                 onClick={onShopThisDay}

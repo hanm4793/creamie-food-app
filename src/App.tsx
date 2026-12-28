@@ -8,6 +8,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import { TodayTab, type ChoeDinnerView } from './components/TodayTab';
+import { RECIPES } from './data/recipes';
 import {
   CHOE_TRAY_STORAGE_KEY,
   trayKey,
@@ -33,6 +34,20 @@ import {
 } from './utils/choeTrayStore';
 import { WeeklyMenuTab } from './components/WeeklyMenuTab';
 import { RecipesTab } from './components/RecipesTab';
+import {
+  CUSTOM_RECIPES_KEY,
+  STEP_CHECKS_KEY,
+  parseCustomStore,
+  serializeCustomStore,
+  parseStepChecks,
+  serializeStepChecks,
+  toggleStepCheck,
+  toRecipe,
+  newCustomId,
+  isCustomRecipe,
+  type CustomRecipeInput,
+  type StepChecks,
+} from './utils/userRecipeStore';
 import { MarketTab } from './components/MarketTab';
 import { BasketTab } from './components/BasketTab';
 import { RecipeDetailModal } from './components/RecipeDetailModal';
@@ -336,8 +351,11 @@ export const App: React.FC = () => {
     else if (okMsg) showToast(okMsg);
   };
   // Mâm V3 cho bữa đang xem (trưa hoặc tối)
+  // Món của ngày hôm trước (cùng bữa) được ưu tiên tránh lặp, chỉ là ưu tiên mềm
+  const recentFor = (dateISO: string, meal: TrayMeal): string[] =>
+    choeTrays[trayKey(addDaysISO(dateISO, -1), meal)]?.dishIds ?? [];
   const dinnerRerollTray = (dateISO = selectedDateISO) =>
-    applyTray(dateISO, rerollTray(trayOf(dateISO), vegan), mealType, '✨ Chóe vừa dọn mâm mới!');
+    applyTray(dateISO, rerollTray(trayOf(dateISO), vegan, undefined, recentFor(dateISO, mealType)), mealType, '✨ Chóe vừa dọn mâm mới!');
   const dinnerToggleLock = (dishId: string, dateISO = selectedDateISO) =>
     applyTray(dateISO, toggleLock(trayOf(dateISO), dishId), mealType);
   const dinnerRerollDish = (dishId: string, dateISO = selectedDateISO) =>
@@ -372,8 +390,12 @@ export const App: React.FC = () => {
     for (let i = 0; i < 7; i++) {
       const dISO = addDaysISO(todayISO, i);
       const current = resolveDayCourses(dISO);
-      nextTrays[trayKey(dISO, 'dinner')] = rerollTray(trayOf(dISO, 'dinner'), vegan).tray;
-      nextTrays[trayKey(dISO, 'lunch')] = rerollTray(trayOf(dISO, 'lunch'), vegan).tray;
+      // Tuần: đi tuần tự, mỗi ngày tránh món của ngày trước đó (ưu tiên mềm)
+      for (const meal of ['dinner', 'lunch'] as const) {
+        const prevKey = trayKey(addDaysISO(dISO, -1), meal);
+        const recent = nextTrays[prevKey]?.dishIds ?? [];
+        nextTrays[trayKey(dISO, meal)] = rerollTray(trayOf(dISO, meal), vegan, undefined, recent).tray;
+      }
       const nextDay: { lunch: Partial<MealCourses>; dinner: Partial<MealCourses> } = {
         lunch: {},
         dinner: {},
@@ -396,13 +418,13 @@ export const App: React.FC = () => {
   };
 
   // Đi chợ theo đúng số người của từng mâm (trưa và tối có thể khác nhau), gộp theo tên nguyên liệu.
-  const marketItemsForDay = (dateISO: string, title: string): MarketChecklistItem[] => {
+  const marketItemsForDay = (dateISO: string, title: string, meals: TrayMeal[] = ['lunch', 'dinner']): MarketChecklistItem[] => {
     const plan = resolveDayCourses(dateISO);
     const lunchPrefs = { ...prefs, peopleCount: trayOf(dateISO, 'lunch').people };
     const dinnerPrefs = { ...prefs, peopleCount: trayOf(dateISO, 'dinner').people };
     const empty: MealCourses = { main: '', soup: '', middle: '', side: '', dessert: '' } as MealCourses;
-    const lunchItems = aggregateMarketItemsForDay(plan.lunch, empty, lunchPrefs, title);
-    const dinnerItems = aggregateMarketItemsForDay(empty, plan.dinner, dinnerPrefs, title);
+    const lunchItems = meals.includes('lunch') ? aggregateMarketItemsForDay(plan.lunch, empty, lunchPrefs, title) : [];
+    const dinnerItems = meals.includes('dinner') ? aggregateMarketItemsForDay(empty, plan.dinner, dinnerPrefs, title) : [];
     const map = new Map<string, MarketChecklistItem>();
     for (const it of [...lunchItems, ...dinnerItems]) {
       const ex = map.get(it.key);
@@ -412,6 +434,15 @@ export const App: React.FC = () => {
       } else map.set(it.key, { ...it });
     }
     return Array.from(map.values());
+  };
+
+  const shopForMeal = (dateISO: string, meal: TrayMeal) => {
+    const header = formatVietnameseDateHeader(dateISO, todayISO);
+    const items = marketItemsForDay(dateISO, header.title, [meal]);
+    setMarketItems(items);
+    setMarketSourceLabel(`${meal === 'lunch' ? 'Bữa trưa' : 'Bữa tối'} · ${header.title}`);
+    setActiveTab('market');
+    showToast(`🧺 Đã gom ${items.length} nguyên liệu cho ${meal === 'lunch' ? 'bữa trưa' : 'bữa tối'}!`);
   };
 
   const shopForDate = (dateISO: string) => {
@@ -506,6 +537,55 @@ export const App: React.FC = () => {
     showToast(`🍽️ Đã đặt "${recipe.name}" lên mâm!`);
   };
 
+  // ----- Món tự tạo & tick bước nấu (lưu local, không đụng món mẫu) -----
+  const [customInputs, setCustomInputs] = useState<Record<string, CustomRecipeInput>>(
+    () => parseCustomStore(localStorage.getItem(CUSTOM_RECIPES_KEY)).inputs
+  );
+  const [stepChecks, setStepChecks] = useState<StepChecks>(
+    () => parseStepChecks(localStorage.getItem(STEP_CHECKS_KEY))
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_RECIPES_KEY, serializeCustomStore(customInputs));
+      localStorage.setItem(STEP_CHECKS_KEY, serializeStepChecks(stepChecks));
+    } catch {
+      // bỏ qua lỗi lưu (hết dung lượng): ứng dụng vẫn chạy
+    }
+  }, [customInputs, stepChecks]);
+  const allRecipes = useMemo(
+    () => [...RECIPES, ...Object.entries(customInputs).map(([id, i]) => toRecipe(id, i))],
+    [customInputs]
+  );
+  const allRecipeMap = useMemo(
+    () => Object.fromEntries(allRecipes.map((r) => [r.id, r])) as Record<string, Recipe>,
+    [allRecipes]
+  );
+  const saveCustomRecipe = (id: string | null, input: CustomRecipeInput) => {
+    if (id !== null && !isCustomRecipe(id)) return; // món mẫu không sửa được
+    setCustomInputs((prev) => {
+      const key = id ?? newCustomId(Object.keys(prev));
+      return { ...prev, [key]: input };
+    });
+    showToast(id ? '✏️ Đã cập nhật món tự tạo' : '✨ Đã thêm món tự tạo');
+  };
+  const deleteCustomRecipe = (id: string) => {
+    if (!isCustomRecipe(id)) return; // bảo vệ món mẫu
+    setCustomInputs((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setSavedRecipeIds((prev) => prev.filter((x) => x !== id));
+    setStepChecks((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    showToast('🗑️ Đã xoá món tự tạo');
+  };
+  const toggleRecipeStep = (recipe: Recipe, idx: number) =>
+    setStepChecks((prev) => toggleStepCheck(prev, recipe.id, idx, recipe.steps.length));
+
   const toggleSaveRecipe = (recipeId: string) => {
     setSavedRecipeIds((prev) =>
       prev.includes(recipeId)
@@ -578,6 +658,7 @@ export const App: React.FC = () => {
             onSwapSlotDish={(slot) => swapSlotDish(slot)}
             onShuffleTray={shuffleCurrentTray}
             onShopThisDay={() => shopForDate(selectedDateISO)}
+            onShopThisMeal={() => shopForMeal(selectedDateISO, mealType)}
           />
         );
       case 'menu':
@@ -644,12 +725,17 @@ export const App: React.FC = () => {
               <RecipesTab
                 savedRecipeIds={savedRecipeIds}
                 isDesktopWide={isDesktopWide}
+                recipes={allRecipes}
+                customInputs={customInputs}
                 onOpenRecipe={(recipe) => setModalState({ recipe })}
                 onToggleSave={toggleSaveRecipe}
+                onSaveCustom={saveCustomRecipe}
+                onDeleteCustom={deleteCustomRecipe}
               />
             ) : (
               <BasketTab
                 savedRecipeIds={savedRecipeIds}
+                recipeMap={allRecipeMap}
                 prefs={prefs}
                 dailyEstimatedCost={todayFullCost}
                 onOpenRecipe={(recipe) => setModalState({ recipe })}
@@ -886,6 +972,8 @@ export const App: React.FC = () => {
       {/* Recipe Detail Modal */}
       <RecipeDetailModal
         recipe={modalState?.recipe ?? null}
+        checkedSteps={modalState ? stepChecks[modalState.recipe.id] : undefined}
+        onToggleStep={(idx) => modalState && toggleRecipeStep(modalState.recipe, idx)}
         prefs={prefs}
         isSaved={
           modalState ? savedRecipeIds.includes(modalState.recipe.id) : false

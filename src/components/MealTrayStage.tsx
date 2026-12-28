@@ -157,7 +157,7 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
                       alt=""
                       className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105 group-active:scale-95 drop-shadow-[0_8px_10px_rgba(58,30,10,0.36)]"
                     />
-                    <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[150px] truncate px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30">
+                    <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[150px] truncate px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                       {plate.locked ? '🔒 ' : ''}{plate.recipe.name}
                     </span>
                   </button>

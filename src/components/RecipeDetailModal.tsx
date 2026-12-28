@@ -14,6 +14,9 @@ import type { PortionPreferences, Recipe } from '../types';
 
 interface RecipeDetailModalProps {
   recipe: Recipe | null;
+  /** Tick bước nấu, lưu ở App (qua localStorage) để không mất khi đóng modal. */
+  checkedSteps?: boolean[];
+  onToggleStep?: (idx: number) => void;
   prefs: PortionPreferences;
   isSaved: boolean;
   onClose: () => void;
@@ -34,6 +37,8 @@ const CATEGORY_LABEL: Record<Recipe['category'], string> = {
 
 export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   recipe,
+  checkedSteps,
+  onToggleStep,
   prefs,
   isSaved,
   onClose,
@@ -42,7 +47,6 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   onAssignToCurrentTray,
   onSwapAlternative,
 }) => {
-  const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
   const [addedToast, setAddedToast] = useState(false);
 
   if (!recipe) return null;
@@ -50,7 +54,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   const stats = getDishScaledStats(recipe, prefs);
 
   const toggleStep = (idx: number) => {
-    setCheckedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    onToggleStep?.(idx);
   };
 
   const handleAddMarket = () => {
@@ -234,7 +238,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
           </h4>
           <div className="space-y-2">
             {recipe.steps.map((step, idx) => {
-              const done = !!checkedSteps[idx];
+              const done = !!checkedSteps?.[idx];
               return (
                 <button
                   key={idx}

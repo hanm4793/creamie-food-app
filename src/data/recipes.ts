@@ -389,7 +389,7 @@ const BASE_RECIPES: Recipe[] = [
     category: 'soup',
     prepMinutes: 20,
     kcalPerPerson: 90,
-    image: '/assets/dishes/canh-bi-do.jpg',
+    image: '/assets/dishes/placeholder-dish.svg',
     vesselType: 'bowl',
     tags: {
       vegan: true,
@@ -515,7 +515,7 @@ const BASE_RECIPES: Recipe[] = [
     category: 'middle',
     prepMinutes: 15,
     kcalPerPerson: 115,
-    image: '/assets/dishes/cai-thia-xao-nam.jpg',
+    image: '/assets/dishes/placeholder-dish.svg',
     vesselType: 'plate',
     tags: {
       vegan: true,

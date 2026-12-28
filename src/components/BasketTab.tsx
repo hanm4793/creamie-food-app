@@ -1,11 +1,11 @@
 import React from 'react';
 import { Bookmark, ShoppingBag, Trash2 } from 'lucide-react';
-import { RECIPE_MAP } from '../data/recipes';
 import { formatVND, formatVNDOrPending, getDishScaledStats } from '../utils/mealEngine';
 import type { PortionPreferences, Recipe } from '../types';
 
 interface BasketTabProps {
   savedRecipeIds: string[];
+  recipeMap: Record<string, Recipe>;
   prefs: PortionPreferences;
   dailyEstimatedCost: number;
   onOpenRecipe: (recipe: Recipe) => void;
@@ -15,6 +15,7 @@ interface BasketTabProps {
 
 export const BasketTab: React.FC<BasketTabProps> = ({
   savedRecipeIds,
+  recipeMap,
   prefs,
   dailyEstimatedCost,
   onOpenRecipe,
@@ -22,7 +23,7 @@ export const BasketTab: React.FC<BasketTabProps> = ({
   onAddRecipeToMarket,
 }) => {
   const savedRecipes = savedRecipeIds
-    .map((id) => RECIPE_MAP[id])
+    .map((id) => recipeMap[id])
     .filter(Boolean);
 
   return (

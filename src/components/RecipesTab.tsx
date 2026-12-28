@@ -1,12 +1,35 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, Clock, Search, X } from 'lucide-react';
-import { RECIPES } from '../data/recipes';
+import { Bookmark, Clock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type { DishCategory, Recipe } from '../types';
+import { CustomRecipeForm } from './CustomRecipeForm';
+import { isCustomRecipe, type CustomRecipeInput } from '../utils/userRecipeStore';
+import { DISH_TAGS_V3 } from '../data/dishesV3';
+
+const PROTEIN_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: 'all', label: 'Mọi đạm' },
+  { id: 'pork', label: 'Heo' },
+  { id: 'beef', label: 'Bò' },
+  { id: 'chicken', label: 'Gà' },
+  { id: 'fish', label: 'Cá' },
+  { id: 'shrimp', label: 'Tôm' },
+  { id: 'squid', label: 'Mực' },
+  { id: 'clam', label: 'Nghêu/sò' },
+  { id: 'egg', label: 'Trứng' },
+  { id: 'tofu', label: 'Đậu hũ' },
+];
+
+const FLAVOR_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: 'all', label: 'Mọi vị' },
+  { id: 'light', label: 'Nhẹ' },
+  { id: 'medium', label: 'Vừa' },
+  { id: 'bold', label: 'Đậm' },
+];
 
 type FilterId =
   | 'all'
   | DishCategory
-  | 'under_20';
+  | 'under_20'
+  | 'custom';
 
 const FILTER_PILLS: Array<{ id: FilterId; label: string }> = [
   { id: 'all', label: 'Tất cả' },
@@ -16,27 +39,51 @@ const FILTER_PILLS: Array<{ id: FilterId; label: string }> = [
   { id: 'side', label: 'Món ăn kèm' },
   { id: 'hotpot', label: 'Nước lẩu' },
   { id: 'under_20', label: 'Dưới 20 phút' },
+  { id: 'custom', label: 'Món tự tạo' },
 ];
 
 interface RecipesTabProps {
   savedRecipeIds: string[];
   isDesktopWide: boolean;
+  /** Toàn bộ món: mẫu + món tự tạo. */
+  recipes: Recipe[];
+  /** Dữ liệu đầu vào của món tự tạo, để mở form sửa. */
+  customInputs: Record<string, CustomRecipeInput>;
   onOpenRecipe: (recipe: Recipe) => void;
   onToggleSave: (recipeId: string) => void;
+  onSaveCustom: (id: string | null, input: CustomRecipeInput) => void;
+  onDeleteCustom: (id: string) => void;
 }
 
 export const RecipesTab: React.FC<RecipesTabProps> = ({
   savedRecipeIds,
   isDesktopWide,
+  recipes,
+  customInputs,
   onOpenRecipe,
   onToggleSave,
+  onSaveCustom,
+  onDeleteCustom,
 }) => {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterId>('all');
+  const [proteinFilter, setProteinFilter] = useState('all');
+  const [flavorFilter, setFlavorFilter] = useState('all');
+  // form: null = đóng; {id:null} = thêm mới; {id} = sửa
+  const [form, setForm] = useState<{ id: string | null } | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return RECIPES.filter((r) => {
+    return recipes.filter((r) => {
+      if (activeFilter === 'custom') return isCustomRecipe(r.id);
+      // Đạm/vị lấy từ dữ liệu V3; món không có thẻ (tự tạo) chỉ hiện khi để "Mọi"
+      if (proteinFilter !== 'all' || flavorFilter !== 'all') {
+        const tags = DISH_TAGS_V3[r.id];
+        if (!tags) return false;
+        if (proteinFilter !== 'all' && !tags.proteins.includes(proteinFilter)) return false;
+        if (flavorFilter !== 'all' && tags.flavor !== flavorFilter) return false;
+      }
       if (activeFilter === 'under_20' && r.prepMinutes > 20) return false;
       if (
         activeFilter !== 'all' &&
@@ -53,7 +100,7 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
       );
       return inName || inIngredients;
     });
-  }, [query, activeFilter]);
+  }, [query, activeFilter, recipes, proteinFilter, flavorFilter]);
 
   return (
     <div className="space-y-4">
@@ -89,6 +136,22 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
           )}
         </div>
 
+        {/* Lọc theo đạm và vị */}
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1">
+            <span className="text-xs font-extrabold text-[#8A5E6B]">Đạm</span>
+            <select value={proteinFilter} onChange={(e) => setProteinFilter(e.target.value)} className="w-full min-h-[44px] rounded-xl bg-white border-2 border-[#EBC3CD] px-2 text-sm font-bold text-[#50333D]">
+              {PROTEIN_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs font-extrabold text-[#8A5E6B]">Vị</span>
+            <select value={flavorFilter} onChange={(e) => setFlavorFilter(e.target.value)} className="w-full min-h-[44px] rounded-xl bg-white border-2 border-[#EBC3CD] px-2 text-sm font-bold text-[#50333D]">
+              {FLAVOR_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+        </div>
+
         {/* Filter Pills Matching Video 00:19 - 00:32 */}
         <div className="flex flex-wrap gap-2">
           {FILTER_PILLS.map((pill) => {
@@ -110,6 +173,24 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
           })}
         </div>
       </div>
+
+      <div className="flex justify-end">
+        <button type="button" onClick={() => setForm({ id: null })} className="cozy-btn-primary px-4 py-2.5 font-extrabold text-sm inline-flex items-center gap-1.5 cursor-pointer">
+          <Plus className="w-4 h-4" /> Thêm món tự tạo
+        </button>
+      </div>
+
+      {form && (
+        <CustomRecipeForm
+          title={form.id ? 'Sửa món tự tạo' : 'Thêm món tự tạo'}
+          initial={form.id ? customInputs[form.id] : undefined}
+          onCancel={() => setForm(null)}
+          onSave={(input) => {
+            onSaveCustom(form.id, input);
+            setForm(null);
+          }}
+        />
+      )}
 
       {/* Recipe Grid Matching Video 00:20 - 00:33 */}
       {filteredRecipes.length === 0 ? (
@@ -199,10 +280,28 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                       {recipe.prepMinutes} phút
                     </span>
                     <span className="text-[11px] font-extrabold text-[#A57D5E]">
-                      {recipe.kcalPerPerson} kcal
+                      {recipe.kcalPerPerson === null ? 'chưa có kcal' : `${recipe.kcalPerPerson} kcal`}
                     </span>
                   </div>
                 </button>
+
+                {/* Món tự tạo: sửa/xoá (món mẫu không bao giờ hiện nút này) */}
+                {isCustomRecipe(recipe.id) && (
+                  <div className="px-3 pb-3 flex gap-2">
+                    <button type="button" onClick={() => setForm({ id: recipe.id })} className="cozy-btn-cream flex-1 px-2 py-2 text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer">
+                      <Pencil className="w-3.5 h-3.5" /> Sửa
+                    </button>
+                    {confirmId === recipe.id ? (
+                      <button type="button" onClick={() => { onDeleteCustom(recipe.id); setConfirmId(null); }} className="flex-1 px-2 py-2 rounded-2xl bg-[#8B2948] text-white text-xs font-extrabold cursor-pointer">
+                        Xác nhận xoá
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => setConfirmId(recipe.id)} className="cozy-btn-cream flex-1 px-2 py-2 text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer">
+                        <Trash2 className="w-3.5 h-3.5" /> Xoá
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

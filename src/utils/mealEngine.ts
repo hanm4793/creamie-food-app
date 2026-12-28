@@ -466,6 +466,21 @@ export function getAlternativesForSlot(
   return pool.filter((r) => r.id !== currentId);
 }
 
+/** Tên nguyên liệu để gộp: bỏ khoảng trắng thừa, không phân biệt hoa/thường. */
+export function normalizeIngredientName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/** Quy đổi đơn vị về g/ml để gộp được kg với g, l với ml. */
+export function toBaseUnit(unit: string, amount: number): { unit: string; amount: number } {
+  const u = unit.trim().toLowerCase();
+  if (u === 'kg') return { unit: 'g', amount: Math.round(amount * 1000 * 10) / 10 };
+  if (u === 'g') return { unit: 'g', amount };
+  if (u === 'l') return { unit: 'ml', amount: Math.round(amount * 1000 * 10) / 10 };
+  if (u === 'ml') return { unit: 'ml', amount };
+  return { unit: unit.trim() || unit, amount };
+}
+
 export function aggregateMarketItemsForDay(
   lunchCourses: MealCourses,
   dinnerCourses: MealCourses,
@@ -478,8 +493,11 @@ export function aggregateMarketItemsForDay(
     const summary = calculateMealSummary(courses, prefs);
     for (const item of summary.activeRecipes) {
       const stats = getDishScaledStats(item.recipe, prefs);
-      for (const ing of stats.scaledIngredients) {
-        const key = `${ing.name}__${ing.unit}`;
+      for (const raw of stats.scaledIngredients) {
+        // Chuẩn hoá: quy đổi kg→g, l→ml và gộp theo tên không phân biệt hoa/thường, khoảng trắng
+        const base = toBaseUnit(raw.unit, raw.amount);
+        const ing = { ...raw, unit: base.unit, amount: base.amount };
+        const key = `${normalizeIngredientName(ing.name)}__${ing.unit}`;
         const existing = map.get(key);
         if (existing) {
           existing.amount = Math.round((existing.amount + ing.amount) * 10) / 10;
