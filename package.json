@@ -10,7 +10,8 @@
     "preview": "vite preview --host",
     "mobile:sync": "npm run build && cap sync",
     "mobile:android": "cap open android",
-    "mobile:ios": "cap open ios"
+    "mobile:ios": "cap open ios",
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -33,6 +34,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.0.9",
     "typescript": "~5.7.2",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vitest": "^3.2.7"
   }
 }
