@@ -1,780 +1,403 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  BookOpen,
-  CalendarHeart,
-  Monitor,
-  ShoppingBag,
-  ShoppingBasket,
-  Smartphone,
-  Utensils,
-} from 'lucide-react';
-import { TodayTab } from './components/TodayTab';
-import { WeeklyMenuTab } from './components/WeeklyMenuTab';
-import { RecipesTab } from './components/RecipesTab';
-import { MarketTab } from './components/MarketTab';
-import { BasketTab } from './components/BasketTab';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BookOpen, Home, ShoppingBasket } from 'lucide-react';
+import { HomeScreen } from './v2/HomeScreen';
+import { MarketScreen } from './v2/MarketScreen';
+import { PantryScreen, type LibraryItem } from './v2/PantryScreen';
+import type { ChoeMood } from './v2/ChoeMascot';
 import { RecipeDetailModal } from './components/RecipeDetailModal';
+import { RECIPES } from './data/recipes';
+import { DISH_TAGS } from './data/mealTags';
+import { RICE_OPTIONS } from './data/dietModes';
+import { getDishScaledStats, roundVND, toDateISO } from './utils/mealEngine';
 import {
-  adaptCoursesForPreferences,
-  addDaysISO,
-  aggregateMarketItemsForDay,
-  calculateMealSummary,
-  formatVietnameseDateHeader,
-  getAlternativesForSlot,
-  getDefaultMenuForDate,
-  getDishScaledStats,
-  roundVND,
-  toDateISO,
-} from './utils/mealEngine';
-import type {
-  KitchenThemeId,
-  MarketChecklistItem,
-  MealCourses,
-  PortionPreferences,
-  Recipe,
-} from './types';
+  DEFAULT_SETUP,
+  buildBasePool,
+  getRecentDishIds,
+  pickMeal,
+  type MealSetup,
+  type PoolDish,
+} from './utils/randomMeal';
+import {
+  customToPoolDish,
+  customToRecipe,
+  loadCustomDishes,
+  saveCustomDishes,
+  type CustomDish,
+} from './utils/customDishes';
+import type { MarketChecklistItem, PortionPreferences, Recipe } from './types';
 
-type TabId = 'today' | 'menu' | 'recipes' | 'market' | 'basket';
+type TabId = 'home' | 'market' | 'pantry';
 
-type CustomMenuOverrides = Record<
-  string,
-  {
-    lunch?: Partial<MealCourses>;
-    dinner?: Partial<MealCourses>;
+const STATE_KEY = 'choe_v2_state';
+
+interface SavedState {
+  people: number;
+  setup: MealSetup;
+  comboIds: string[];
+  lockedIds: string[];
+  confirmedDate: string | null;
+  history: Array<{ date: string; ids: string[] }>;
+  marketItems: MarketChecklistItem[];
+  marketSourceLabel: string;
+  savedRecipeIds: string[];
+}
+
+function loadState(): Partial<SavedState> {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    return raw ? (JSON.parse(raw) as Partial<SavedState>) : {};
+  } catch {
+    return {};
   }
->;
+}
 
-const STORAGE_KEY = 'creamie_mam_com_state_v1';
+function buildMarketItems(recipes: Recipe[], prefs: PortionPreferences, sourceLabel: string): MarketChecklistItem[] {
+  const map = new Map<string, MarketChecklistItem>();
+  for (const recipe of recipes) {
+    const stats = getDishScaledStats(recipe, prefs);
+    for (const ing of stats.scaledIngredients) {
+      const key = `${ing.name}__${ing.unit}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.amount = Math.round((existing.amount + ing.amount) * 10) / 10;
+        existing.price = roundVND(existing.price + ing.price);
+        if (!existing.sourceNote.includes(recipe.name)) existing.sourceNote += `, ${recipe.name}`;
+      } else {
+        map.set(key, {
+          key,
+          name: ing.name,
+          amount: ing.amount,
+          unit: ing.unit,
+          price: ing.price,
+          stall: ing.stall,
+          emoji: ing.emoji,
+          checked: false,
+          sourceNote: recipe.name,
+        });
+      }
+    }
+  }
+
+  // Cơm: 75 g gạo/người cho một bữa (gạo lứt dùng 45 g)
+  const rice = RICE_OPTIONS.find((r) => r.id === prefs.riceId) ?? RICE_OPTIONS[0];
+  const gramsPerPerson = rice.isBrownRice ? 45 : 75;
+  const grams = gramsPerPerson * prefs.peopleCount;
+  map.set(`rice__${rice.id}`, {
+    key: `rice__${rice.id}`,
+    name: rice.name,
+    amount: grams,
+    unit: 'g',
+    price: roundVND((grams / 1000) * rice.pricePerKg),
+    stall: 'spice_rice',
+    emoji: rice.isBrownRice ? '🌾' : '🍚',
+    checked: false,
+    sourceNote: 'Cơm bữa tối',
+  });
+
+  return Array.from(map.values()).map((i) => ({ ...i, sourceNote: `${i.sourceNote} · ${sourceLabel}` }));
+}
+
+const SOURCE_LABEL = 'Mâm tối nay';
 
 export const App: React.FC = () => {
   const todayISO = useMemo(() => toDateISO(new Date()), []);
+  const isWeekend = useMemo(() => {
+    const d = new Date().getDay();
+    return d === 0 || d === 6;
+  }, []);
 
-  const [activeTab, setActiveTab] = useState<TabId>('today');
-  const [selectedDateISO, setSelectedDateISO] = useState<string>(todayISO);
-  const [mealType, setMealType] = useState<'lunch' | 'dinner'>('lunch');
+  const [saved] = useState<Partial<SavedState>>(() => loadState());
+  const [tab, setTab] = useState<TabId>('home');
 
-  const [prefs, setPrefs] = useState<PortionPreferences>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.prefs) return parsed.prefs;
-      }
-    } catch {
-      // ignore
-    }
-    return {
-      peopleCount: 4,
-      dietModes: ['normal'],
+  const [people, setPeople] = useState<number>(saved.people ?? 2);
+  const [setup, setSetup] = useState<MealSetup>(saved.setup ?? DEFAULT_SETUP);
+  const [lockedIds, setLockedIds] = useState<string[]>(saved.lockedIds ?? []);
+  const [comboIds, setComboIds] = useState<string[] | null>(saved.comboIds ?? null);
+  const [confirmedDate, setConfirmedDate] = useState<string | null>(saved.confirmedDate ?? null);
+  const [history, setHistory] = useState<Array<{ date: string; ids: string[] }>>(saved.history ?? []);
+  const [marketItems, setMarketItems] = useState<MarketChecklistItem[]>(saved.marketItems ?? []);
+  const [marketSourceLabel, setMarketSourceLabel] = useState<string>(saved.marketSourceLabel ?? SOURCE_LABEL);
+  const [savedRecipeIds, setSavedRecipeIds] = useState<string[]>(saved.savedRecipeIds ?? []);
+
+  const [customDishes, setCustomDishes] = useState<CustomDish[]>(() => loadCustomDishes());
+  const [pickState, setPickState] = useState<'idle' | 'thinking' | 'ready' | 'empty'>(
+    saved.comboIds && saved.comboIds.length ? 'ready' : 'idle'
+  );
+  const [detailRecipe, setDetailRecipe] = useState<Recipe | null>(null);
+
+  const pool = useMemo<PoolDish[]>(
+    () => [...buildBasePool(), ...customDishes.map(customToPoolDish)],
+    [customDishes]
+  );
+
+  const combo = useMemo<PoolDish[] | null>(() => {
+    if (!comboIds) return null;
+    const found = comboIds.map((id) => pool.find((p) => p.recipe.id === id));
+    if (found.some((f) => !f)) return null;
+    return found as PoolDish[];
+  }, [comboIds, pool]);
+
+  const prefs: PortionPreferences = useMemo(
+    () => ({
+      peopleCount: people,
+      dietModes: setup.vegan ? ['vegan'] : ['normal'],
       mainCookingHabit: 'cook_once',
       veggieLevel: 'normal',
       riceId: 'gao_thom',
-    };
-  });
-
-  const [overrides, setOverrides] = useState<CustomMenuOverrides>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).overrides ?? {};
-    } catch {
-      // ignore
-    }
-    return {};
-  });
-
-  const [marketItems, setMarketItems] = useState<MarketChecklistItem[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).marketItems ?? [];
-    } catch {
-      // ignore
-    }
-    return [];
-  });
-
-  const [marketSourceLabel, setMarketSourceLabel] = useState<string>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).marketSourceLabel ?? 'Mâm cơm hôm nay';
-    } catch {
-      // ignore
-    }
-    return 'Mâm cơm hôm nay';
-  });
-
-  const [savedRecipeIds, setSavedRecipeIds] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).savedRecipeIds ?? ['canh-ga-nuoc-mam', 'ca-dieu-hong-hap', 'lau-thai'];
-    } catch {
-      // ignore
-    }
-    return ['canh-ga-nuoc-mam', 'ca-dieu-hong-hap', 'lau-thai'];
-  });
-
-  const [fishTreats, setFishTreats] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).fishTreats ?? 1;
-    } catch {
-      // ignore
-    }
-    return 1;
-  });
-
-  const [kitchenTheme, setKitchenTheme] = useState<KitchenThemeId>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw).kitchenTheme ?? 'strawberry';
-    } catch {
-      // ignore
-    }
-    return 'strawberry';
-  });
-
-  // Desktop viewport preview switcher: 'web' (full responsive desktop) or 'mobile' (phone simulator shell)
-  const [previewMode, setPreviewMode] = useState<'web' | 'mobile'>('web');
-  const [isLargeViewport, setIsLargeViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 900 : true
+    }),
+    [people, setup.vegan]
   );
 
-  // Active recipe detail modal
-  const [modalState, setModalState] = useState<{
-    recipe: Recipe;
-    fromSlot?: keyof MealCourses;
-  } | null>(null);
-
-  // Cozy toast notification
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    window.setTimeout(() => {
-      setToastMsg((curr) => (curr === msg ? null : curr));
-    }, 2400);
-  };
-
+  // Lưu trạng thái
   useEffect(() => {
-    const onResize = () => setIsLargeViewport(window.innerWidth >= 900);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  useEffect(() => {
+    const state: SavedState = {
+      people,
+      setup,
+      comboIds: comboIds ?? [],
+      lockedIds,
+      confirmedDate,
+      history,
+      marketItems,
+      marketSourceLabel,
+      savedRecipeIds,
+    };
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          prefs,
-          overrides,
-          marketItems,
-          marketSourceLabel,
-          savedRecipeIds,
-          fishTreats,
-          kitchenTheme,
-        })
-      );
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
     } catch {
-      // ignore quota
+      // bỏ qua lỗi lưu trữ
     }
-  }, [
-    prefs,
-    overrides,
-    marketItems,
-    marketSourceLabel,
-    savedRecipeIds,
-    fishTreats,
-    kitchenTheme,
-  ]);
+  }, [people, setup, comboIds, lockedIds, confirmedDate, history, marketItems, marketSourceLabel, savedRecipeIds]);
 
-  const resolveDayCourses = (dateISO: string) => {
-    const base = getDefaultMenuForDate(dateISO);
-    const dayOverride = overrides[dateISO];
-    const lunch = adaptCoursesForPreferences(
-      base,
-      'lunch',
-      prefs,
-      dayOverride?.lunch
-    );
-    const dinner = adaptCoursesForPreferences(
-      base,
-      'dinner',
-      prefs,
-      dayOverride?.dinner
-    );
-    return { dateISO, lunch, dinner };
-  };
+  useEffect(() => {
+    saveCustomDishes(customDishes);
+  }, [customDishes]);
 
-  const currentDayPlan = resolveDayCourses(selectedDateISO);
-
-  const weekPlans = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) =>
-      resolveDayCourses(addDaysISO(todayISO, i))
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayISO, prefs, overrides]);
-
-  const swapSlotDish = (
-    slot: keyof MealCourses,
-    targetDateISO = selectedDateISO,
-    targetMeal = mealType
-  ) => {
-    const resolved = resolveDayCourses(targetDateISO)[targetMeal];
-    const currentId = resolved[slot];
-    const alternatives = getAlternativesForSlot(slot, currentId, prefs);
-    if (alternatives.length === 0) return;
-    const pick =
-      alternatives[Math.floor(Math.random() * alternatives.length)];
-
-    setOverrides((prev) => ({
-      ...prev,
-      [targetDateISO]: {
-        ...prev[targetDateISO],
-        [targetMeal]: {
-          ...prev[targetDateISO]?.[targetMeal],
-          [slot]: pick.id,
-        },
-      },
-    }));
-    showToast(`🐾 Đã đổi sang: ${pick.name}`);
-  };
-
-  const shuffleCurrentTray = () => {
-    const slots: Array<keyof MealCourses> = [
-      'main',
-      'soup',
-      'middle',
-      'side',
-      'dessert',
-    ];
-    const resolved = resolveDayCourses(selectedDateISO)[mealType];
-    const nextMealOverride: Partial<MealCourses> = {};
-
-    for (const slot of slots) {
-      const alts = getAlternativesForSlot(slot, resolved[slot], prefs);
-      if (alts.length > 0) {
-        nextMealOverride[slot] =
-          alts[Math.floor(Math.random() * alts.length)].id;
-      }
-    }
-
-    setOverrides((prev) => ({
-      ...prev,
-      [selectedDateISO]: {
-        ...prev[selectedDateISO],
-        [mealType]: nextMealOverride,
-      },
-    }));
-    showToast('✨ Creamie vừa dọn mâm gợi ý mới toanh!');
-  };
-
-  const randomizeWholeWeek = () => {
-    const slots: Array<keyof MealCourses> = [
-      'main',
-      'soup',
-      'middle',
-      'side',
-      'dessert',
-    ];
-    const nextOverrides: CustomMenuOverrides = { ...overrides };
-
-    for (let i = 0; i < 7; i++) {
-      const dISO = addDaysISO(todayISO, i);
-      const current = resolveDayCourses(dISO);
-      const nextDay: { lunch: Partial<MealCourses>; dinner: Partial<MealCourses> } = {
-        lunch: {},
-        dinner: {},
-      };
-      for (const m of ['lunch', 'dinner'] as const) {
-        for (const slot of slots) {
-          const alts = getAlternativesForSlot(slot, current[m][slot], prefs);
-          if (alts.length > 0) {
-            nextDay[m][slot] =
-              alts[Math.floor(Math.random() * alts.length)].id;
-          }
-        }
-      }
-      nextOverrides[dISO] = nextDay;
-    }
-
-    setOverrides(nextOverrides);
-    showToast('🪄 Đã xoay mới thực đơn 7 ngày cho cả tuần!');
-  };
-
-  const shopForDate = (dateISO: string) => {
-    const plan = resolveDayCourses(dateISO);
-    const header = formatVietnameseDateHeader(dateISO, todayISO);
-    const items = aggregateMarketItemsForDay(
-      plan.lunch,
-      plan.dinner,
-      prefs,
-      header.title
-    );
-    setMarketItems(items);
-    setMarketSourceLabel(`${header.title} (${prefs.peopleCount} người)`);
-    setActiveTab('market');
-    showToast(`🧺 Đã gom ${items.length} nguyên liệu cho ${header.title}!`);
-  };
-
-  const shopWholeWeek = () => {
-    const combined = new Map<string, MarketChecklistItem>();
-    for (const day of weekPlans) {
-      const header = formatVietnameseDateHeader(day.dateISO, todayISO);
-      const dayItems = aggregateMarketItemsForDay(
-        day.lunch,
-        day.dinner,
-        prefs,
-        header.title
-      );
-      for (const item of dayItems) {
-        const existing = combined.get(item.key);
-        if (existing) {
-          existing.amount =
-            Math.round((existing.amount + item.amount) * 10) / 10;
-          existing.price = roundVND(existing.price + item.price);
+  const runPick = useCallback(
+    (opts: { lockedIds: string[]; excludeIds?: string[]; avoidKey?: string }) => {
+      setPickState('thinking');
+      window.setTimeout(() => {
+        const result = pickMeal({
+          pool,
+          setup,
+          lockedIds: opts.lockedIds,
+          excludeIds: opts.excludeIds,
+          avoidKey: opts.avoidKey,
+          recentIds: getRecentDishIds(history, todayISO),
+          isWeekend,
+        });
+        if (result) {
+          setComboIds(result.combo.map((d) => d.recipe.id));
+          setLockedIds(opts.lockedIds.filter((id) => result.combo.some((d) => d.recipe.id === id)));
+          setConfirmedDate(null);
+          setPickState('ready');
         } else {
-          combined.set(item.key, {
-            ...item,
-            sourceNote: 'Thực đơn cả tuần 7 ngày',
-          });
+          setPickState('empty');
         }
-      }
-    }
-    const list = Array.from(combined.values());
-    setMarketItems(list);
-    setMarketSourceLabel(`Cả tuần 7 ngày (${prefs.peopleCount} người)`);
-    setActiveTab('market');
-    showToast(`🧺 Đã gom nguyên liệu đi chợ cả tuần (${list.length} món)!`);
+      }, 350);
+    },
+    [pool, setup, history, todayISO, isWeekend]
+  );
+
+  const currentKey = combo ? combo.map((d) => d.recipe.id).sort().join('|') : undefined;
+
+  const handleStart = () => runPick({ lockedIds: [], avoidKey: currentKey });
+  const handleRerollAll = () => runPick({ lockedIds, avoidKey: currentKey });
+  const handleSwapOne = (id: string) => {
+    if (!combo) return;
+    const others = combo.map((d) => d.recipe.id).filter((x) => x !== id);
+    runPick({ lockedIds: others, excludeIds: [id], avoidKey: currentKey });
+  };
+  const handleToggleLock = (id: string) => {
+    setLockedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const addSingleRecipeToMarket = (recipe: Recipe) => {
-    const stats = getDishScaledStats(recipe, prefs);
+  const handleSetupChange = (patch: Partial<MealSetup>) => {
+    setSetup((prev) => ({ ...prev, ...patch }));
+    // Đổi số món / độ phức tạp / chay thì bộ cũ không còn áp dụng: chờ gợi ý lại
+    setComboIds(null);
+    setLockedIds([]);
+    setConfirmedDate(null);
+    setPickState('idle');
+  };
+
+  const handleConfirm = () => {
+    if (!combo) return;
+    setHistory((prev) => [
+      ...prev.filter((h) => h.date !== todayISO),
+      { date: todayISO, ids: combo.map((d) => d.recipe.id) },
+    ].slice(-14));
+    setConfirmedDate(todayISO);
+  };
+
+  const handleLoadMarket = () => {
+    if (!combo) return;
     setMarketItems((prev) => {
-      const next = [...prev];
-      for (const ing of stats.scaledIngredients) {
-        const key = `${ing.name}__${ing.unit}`;
-        const idx = next.findIndex((x) => x.key === key && !x.checked);
-        if (idx >= 0) {
-          next[idx] = {
-            ...next[idx],
-            amount: Math.round((next[idx].amount + ing.amount) * 10) / 10,
-            price: roundVND(next[idx].price + ing.price),
-          };
+      const fresh = buildMarketItems(combo.map((d) => d.recipe), prefs, SOURCE_LABEL);
+      // giữ trạng thái đã mua cho những món vẫn còn trong danh sách
+      const checked = new Set(prev.filter((i) => i.checked).map((i) => i.key));
+      return fresh.map((i) => ({ ...i, checked: checked.has(i.key) }));
+    });
+    setMarketSourceLabel(SOURCE_LABEL);
+  };
+
+  const handleOpenDetail = (recipe: Recipe) => setDetailRecipe(recipe);
+
+  const handleAddRecipeToMarket = (recipe: Recipe) => {
+    const extra = buildMarketItems([recipe], prefs, recipe.name);
+    setMarketItems((prev) => {
+      const map = new Map(prev.map((i) => [i.key, i]));
+      for (const item of extra) {
+        const existing = map.get(item.key);
+        if (existing) {
+          map.set(item.key, { ...existing, amount: existing.amount + item.amount, price: existing.price + item.price });
         } else {
-          next.push({
-            key: `${key}__${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-            name: ing.name,
-            amount: ing.amount,
-            unit: ing.unit,
-            price: ing.price,
-            stall: ing.stall,
-            emoji: ing.emoji,
-            checked: false,
-            sourceNote: recipe.name,
-          });
+          map.set(item.key, item);
         }
       }
-      return next;
+      return Array.from(map.values());
     });
-    showToast(`🛒 Đã thêm nguyên liệu món "${recipe.name}" vào Đi chợ!`);
+    setTab('market');
+    setDetailRecipe(null);
   };
 
-  const assignRecipeToCurrentTray = (recipe: Recipe) => {
-    if (recipe.category === 'hotpot') return;
-    const slot = recipe.category as keyof MealCourses;
-    setOverrides((prev) => ({
-      ...prev,
-      [selectedDateISO]: {
-        ...prev[selectedDateISO],
-        [mealType]: {
-          ...prev[selectedDateISO]?.[mealType],
-          [slot]: recipe.id,
-        },
-      },
+  const libraryItems = useMemo<LibraryItem[]>(() => {
+    const base: LibraryItem[] = RECIPES.map((recipe) => ({ recipe, tags: DISH_TAGS[recipe.id] }));
+    const custom: LibraryItem[] = customDishes.map((c) => ({
+      recipe: customToRecipe(c),
+      tags: c.tags,
+      custom: c,
     }));
-    setModalState(null);
-    setActiveTab('today');
-    showToast(`🍽️ Đã đặt "${recipe.name}" lên mâm!`);
+    return [...base, ...custom];
+  }, [customDishes]);
+
+  const handleSaveCustom = (dish: CustomDish) => {
+    setCustomDishes((prev) => {
+      const exists = prev.some((d) => d.id === dish.id);
+      return exists ? prev.map((d) => (d.id === dish.id ? dish : d)) : [...prev, dish];
+    });
   };
 
-  const toggleSaveRecipe = (recipeId: string) => {
-    setSavedRecipeIds((prev) =>
-      prev.includes(recipeId)
-        ? prev.filter((x) => x !== recipeId)
-        : [...prev, recipeId]
-    );
+  const handleDeleteCustom = (id: string) => {
+    setCustomDishes((prev) => prev.filter((d) => d.id !== id));
+    if (comboIds?.includes(id)) {
+      setComboIds(null);
+      setLockedIds([]);
+      setPickState('idle');
+    }
   };
 
-  const isPhoneSimulator = isLargeViewport && previewMode === 'mobile';
-  const isDesktopWide = isLargeViewport && previewMode === 'web';
+  const toggleSaved = (recipeId: string) => {
+    setSavedRecipeIds((prev) => (prev.includes(recipeId) ? prev.filter((x) => x !== recipeId) : [...prev, recipeId]));
+  };
 
-  const uncheckedMarketCount = marketItems.filter((i) => !i.checked).length;
+  const mood: ChoeMood =
+    pickState === 'thinking'
+      ? 'thinking'
+      : pickState === 'empty'
+      ? 'empty'
+      : combo
+      ? 'ready'
+      : 'idle';
 
-  const todayFullCost =
-    calculateMealSummary(currentDayPlan.lunch, prefs).totalCost +
-    calculateMealSummary(currentDayPlan.dinner, prefs).totalCost;
-
-  const themeClass =
-    kitchenTheme === 'matcha'
-      ? 'theme-matcha'
-      : kitchenTheme === 'honey'
-      ? 'theme-honey'
-      : 'theme-strawberry';
-
-  const navItems: Array<{
-    id: TabId;
-    label: string;
-    icon: React.FC<{ className?: string }>;
-    badge?: number;
-  }> = [
-    { id: 'today', label: 'Hôm nay', icon: Utensils },
-    { id: 'menu', label: 'Thực đơn', icon: CalendarHeart },
-    { id: 'recipes', label: 'Công thức', icon: BookOpen },
-    {
-      id: 'market',
-      label: 'Đi chợ',
-      icon: ShoppingBasket,
-      badge: uncheckedMarketCount > 0 ? uncheckedMarketCount : undefined,
-    },
-    {
-      id: 'basket',
-      label: 'Giỏ',
-      icon: ShoppingBag,
-      badge: savedRecipeIds.length > 0 ? savedRecipeIds.length : undefined,
-    },
+  const NAV: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
+    { id: 'home', label: 'Trang chủ', icon: <Home size={20} aria-hidden /> },
+    { id: 'market', label: 'Đi chợ', icon: <ShoppingBasket size={20} aria-hidden /> },
+    { id: 'pantry', label: 'Kho món', icon: <BookOpen size={20} aria-hidden /> },
   ];
 
-  const renderMainContent = () => {
-    switch (activeTab) {
-      case 'today':
-        return (
-          <TodayTab
-            selectedDateISO={selectedDateISO}
-            todayISO={todayISO}
-            mealType={mealType}
-            lunchCourses={currentDayPlan.lunch}
-            dinnerCourses={currentDayPlan.dinner}
-            prefs={prefs}
-            fishTreats={fishTreats}
-            kitchenTheme={kitchenTheme}
-            isDesktopWide={isDesktopWide}
-            onStepDate={(delta) =>
-              setSelectedDateISO((curr) => addDaysISO(curr, delta))
-            }
-            onJumpToday={() => setSelectedDateISO(todayISO)}
-            onChangeMealType={setMealType}
-            onChangePrefs={setPrefs}
-            onOpenRecipe={(recipe, slot) =>
-              setModalState({ recipe, fromSlot: slot })
-            }
-            onSwapSlotDish={(slot) => swapSlotDish(slot)}
-            onShuffleTray={shuffleCurrentTray}
-            onShopThisDay={() => shopForDate(selectedDateISO)}
-            onFeedTreat={() => setFishTreats((t) => t + 1)}
-            onChangeTheme={setKitchenTheme}
+  return (
+    <div className="min-h-dvh bg-[#FFF7F5] text-[#50333D]">
+      <main className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+        {tab === 'home' && (
+          <HomeScreen
+            people={people}
+            setup={setup}
+            combo={combo}
+            mood={mood}
+            lockedIds={lockedIds}
+            confirmed={confirmedDate === todayISO}
+            onPeopleChange={setPeople}
+            onSetupChange={handleSetupChange}
+            onStart={handleStart}
+            onRerollAll={handleRerollAll}
+            onSwapOne={handleSwapOne}
+            onToggleLock={handleToggleLock}
+            onConfirm={handleConfirm}
+            onOpenDetail={handleOpenDetail}
           />
-        );
-      case 'menu':
-        return (
-          <WeeklyMenuTab
-            todayISO={todayISO}
-            selectedDateISO={selectedDateISO}
-            weekPlans={weekPlans}
-            prefs={prefs}
-            onSelectDayMeal={(dISO, mType) => {
-              setSelectedDateISO(dISO);
-              setMealType(mType);
-              setActiveTab('today');
-            }}
-            onShopWholeWeek={shopWholeWeek}
-            onRandomizeWeek={randomizeWholeWeek}
-          />
-        );
-      case 'recipes':
-        return (
-          <RecipesTab
-            savedRecipeIds={savedRecipeIds}
-            isDesktopWide={isDesktopWide}
-            onOpenRecipe={(recipe) => setModalState({ recipe })}
-            onToggleSave={toggleSaveRecipe}
-          />
-        );
-      case 'market':
-        return (
-          <MarketTab
+        )}
+        {tab === 'market' && (
+          <MarketScreen
             items={marketItems}
             sourceLabel={marketSourceLabel}
-            onToggleItem={(key) =>
-              setMarketItems((prev) =>
-                prev.map((item) =>
-                  item.key === key ? { ...item, checked: !item.checked } : item
-                )
-              )
+            hasMeal={!!combo}
+            onLoad={handleLoadMarket}
+            onToggle={(key) =>
+              setMarketItems((prev) => prev.map((i) => (i.key === key ? { ...i, checked: !i.checked } : i)))
             }
-            onAddCustomItem={(name, price) =>
+            onAddCustom={(name, price) =>
               setMarketItems((prev) => [
+                ...prev,
                 {
-                  key: `custom_${Date.now()}`,
+                  key: `manual__${name}__${Date.now()}`,
                   name,
                   amount: 1,
                   unit: 'phần',
                   price,
-                  stall: 'spice_rice',
-                  emoji: '🐾',
+                  stall: 'veggie_fruit',
+                  emoji: '🛒',
                   checked: false,
-                  sourceNote: 'Thêm thủ công',
+                  sourceNote: 'Thêm tay',
                 },
-                ...prev,
               ])
             }
-            onClearChecked={() =>
-              setMarketItems((prev) => prev.filter((i) => !i.checked))
-            }
-            onLoadTodayMarket={() => shopForDate(selectedDateISO)}
+            onClearChecked={() => setMarketItems((prev) => prev.filter((i) => !i.checked))}
           />
-        );
-      case 'basket':
-        return (
-          <BasketTab
-            savedRecipeIds={savedRecipeIds}
-            prefs={prefs}
-            dailyEstimatedCost={todayFullCost}
-            fishTreats={fishTreats}
-            kitchenTheme={kitchenTheme}
-            onOpenRecipe={(recipe) => setModalState({ recipe })}
-            onRemoveSaved={toggleSaveRecipe}
-            onAddRecipeToMarket={addSingleRecipeToMarket}
-            onFeedTreat={() => setFishTreats((t) => t + 1)}
-            onChangeTheme={setKitchenTheme}
+        )}
+        {tab === 'pantry' && (
+          <PantryScreen
+            items={libraryItems}
+            onOpenDetail={handleOpenDetail}
+            onSaveCustom={handleSaveCustom}
+            onDeleteCustom={handleDeleteCustom}
           />
-        );
-    }
-  };
+        )}
+      </main>
 
-  return (
-    <div
-      className={`min-h-screen ${
-        isPhoneSimulator ? 'bg-[#EAD8C1] py-6 px-4' : themeClass
-      } transition-colors duration-300`}
-    >
-      {/* Desktop Top Bar (Brand + Web/Mobile Frame Switcher + Desktop Tabs) */}
-      {isLargeViewport && (
-        <header className="max-w-6xl mx-auto mb-5 px-4 pt-3">
-          <div className="cozy-card px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap">
-            {/* Brand */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('today')}
-              className="flex items-center gap-2.5 text-left cursor-pointer"
-            >
-              <img
-                src="/assets/mascot/creamie-chef.png"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src =
-                    '/assets/mascot/creamie-chef.jpg';
-                }}
-                alt="Creamie"
-                className="w-10 h-10 rounded-2xl bg-[#FFF8EE] border-2 border-[#E6CCB0] object-contain"
-              />
-              <div>
-                <div className="font-display font-extrabold text-lg text-[#3D2617] leading-none flex items-center gap-1.5">
-                  <span>Mâm Cơm Mỗi Ngày</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#FFE9DF] text-[#D84525] border border-[#F1C5B3]">
-                    Creamie Cozy 🐾
-                  </span>
-                </div>
-                <p className="text-[11px] font-bold text-[#8B684E] mt-0.5">
-                  Bếp Mèo ấm áp · Web & Mobile App
-                </p>
-              </div>
-            </button>
-
-            {/* Desktop Tab Bar */}
-            {!isPhoneSimulator && (
-              <nav className="flex items-center gap-1.5">
-                {navItems.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`relative px-3.5 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 border-2 transition cursor-pointer ${
-                        active
-                          ? 'bg-[#EC4E2A] text-white border-[#B93215] shadow-[0_3px_0_#B93215]'
-                          : 'bg-[#FFFDF9] text-[#5B3D28] border-transparent hover:border-[#E6CEB2] hover:bg-[#FFF5E7]'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{tab.label}</span>
-                      {tab.badge !== undefined && (
-                        <span
-                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                            active
-                              ? 'bg-white text-[#D94524]'
-                              : 'bg-[#FFE6DE] text-[#D94524]'
-                          }`}
-                        >
-                          {tab.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </nav>
-            )}
-
-            {/* Web Fullscreen vs Mobile Phone Frame Toggle */}
-            <div className="flex items-center rounded-2xl bg-[#FFF6E9] border-2 border-[#E4CCB0] p-1">
-              <button
-                type="button"
-                onClick={() => setPreviewMode('web')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
-                  previewMode === 'web'
-                    ? 'bg-white text-[#3E2717] shadow-xs border border-[#E6CEB2]'
-                    : 'text-[#8C694F]'
-                }`}
-              >
-                <Monitor className="w-3.5 h-3.5 text-[#E24826]" />
-                <span>Giao diện Web</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewMode('mobile')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
-                  previewMode === 'mobile'
-                    ? 'bg-white text-[#3E2717] shadow-xs border border-[#E6CEB2]'
-                    : 'text-[#8C694F]'
-                }`}
-              >
-                <Smartphone className="w-3.5 h-3.5 text-[#E24826]" />
-                <span>Khung Mobile</span>
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-
-      {/* Main Viewport Container (Either Wide Responsive Web OR Authentic Mobile App Shell) */}
-      <div
-        className={
-          isPhoneSimulator
-            ? `mx-auto w-[408px] h-[min(800px,calc(100vh-118px))] min-h-[640px] rounded-[46px] border-[10px] border-[#3F291B] shadow-[0_25px_60px_rgba(54,30,12,0.35)] overflow-hidden relative flex flex-col ${themeClass}`
-            : 'max-w-6xl mx-auto px-3.5 sm:px-5 pb-safe-nav lg:pb-12 pt-safe-top'
-        }
+      <nav
+        aria-label="Điều hướng chính"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#D9A0AC] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
       >
-        {/* Mobile App Compact Header (Visible on Mobile Devices & Mobile Frame Mode) */}
-        {(!isLargeViewport || isPhoneSimulator) && (
-          <div
-            className={`${
-              isPhoneSimulator ? 'px-4 pt-3 pb-2' : 'mb-3'
-            } flex items-center justify-between gap-2`}
-          >
-            <div className="flex items-center gap-2">
-              <img
-                src="/assets/mascot/creamie-chef.png"
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src =
-                    '/assets/mascot/creamie-chef.jpg';
-                }}
-                alt="Creamie"
-                className="w-8 h-8 rounded-xl bg-[#FFF8EE] border border-[#E6CCB0] object-contain"
-              />
-              <span className="font-display font-extrabold text-base text-[#3E2717]">
-                Mâm cơm mỗi ngày
-              </span>
-            </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#FFFDF8]/90 border border-[#E6CEB2] text-[11px] font-extrabold text-[#B8482A]">
-              🐾 Bếp Mèo Creamie
-            </span>
-          </div>
-        )}
+        <ul className="mx-auto grid max-w-md grid-cols-3">
+          {NAV.map((item) => {
+            const active = tab === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[60px] w-full flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors duration-200 ${
+                    active ? 'text-[#8B2948]' : 'text-[#B69AA4]'
+                  }`}
+                >
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? 'bg-[#FCE4EC]' : ''}`}>{item.icon}</span>
+                  {item.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-        {/* Scrollable Content Area */}
-        <main
-          className={
-            isPhoneSimulator
-              ? 'flex-1 overflow-y-auto px-3.5 pb-24 pt-1 no-scrollbar'
-              : ''
-          }
-        >
-          {renderMainContent()}
-        </main>
-
-        {/* Bottom 5-Tab Navigation Bar (Mobile Native & Phone Frame Simulator — Matches Video Bottom Nav!) */}
-        {(!isLargeViewport || isPhoneSimulator) && (
-          <nav
-            className={`${
-              isPhoneSimulator ? 'absolute' : 'fixed'
-            } bottom-0 inset-x-0 z-40 bg-[#FFFDF9]/96 backdrop-blur-md border-t-2 border-[#E6D0B6] px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),0.5rem)]`}
-          >
-            <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
-              {navItems.map((tab) => {
-                const Icon = tab.icon;
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`relative py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition cursor-pointer ${
-                      active
-                        ? 'text-[#E34A27] bg-[#FFF1E6]'
-                        : 'text-[#8D6B51] hover:text-[#573A26]'
-                    }`}
-                  >
-                    <div className="relative">
-                      <Icon
-                        className={`w-5 h-5 ${
-                          active ? 'stroke-[2.5]' : 'stroke-[2]'
-                        }`}
-                      />
-                      {tab.badge !== undefined && (
-                        <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E34A27] text-white text-[10px] font-extrabold flex items-center justify-center">
-                          {tab.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[11px] font-extrabold leading-tight">
-                      {tab.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-        )}
-      </div>
-
-      {/* Recipe Detail Modal */}
       <RecipeDetailModal
-        recipe={modalState?.recipe ?? null}
+        recipe={detailRecipe}
         prefs={prefs}
-        isSaved={
-          modalState ? savedRecipeIds.includes(modalState.recipe.id) : false
-        }
-        onClose={() => setModalState(null)}
-        onToggleSave={toggleSaveRecipe}
-        onAddIngredientsToMarket={addSingleRecipeToMarket}
-        onAssignToCurrentTray={assignRecipeToCurrentTray}
-        onSwapAlternative={
-          modalState?.fromSlot
-            ? () => {
-                const slot = modalState.fromSlot!;
-                setModalState(null);
-                swapSlotDish(slot);
-              }
-            : undefined
-        }
+        isSaved={detailRecipe ? savedRecipeIds.includes(detailRecipe.id) : false}
+        onClose={() => setDetailRecipe(null)}
+        onToggleSave={toggleSaved}
+        onAddIngredientsToMarket={handleAddRecipeToMarket}
       />
-
-      {/* Cozy Floating Toast */}
-      {toastMsg && (
-        <div className="fixed bottom-20 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#3E2616] text-[#FFFDF9] text-xs font-extrabold shadow-xl border-2 border-[#7C5338] animate-bounce">
-          {toastMsg}
-        </div>
-      )}
     </div>
   );
 };
