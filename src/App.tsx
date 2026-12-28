@@ -395,17 +395,30 @@ export const App: React.FC = () => {
     showToast('🪄 Đã xoay mới thực đơn 7 ngày cho cả tuần!');
   };
 
-  const shopForDate = (dateISO: string) => {
+  // Đi chợ theo đúng số người của từng mâm (trưa và tối có thể khác nhau), gộp theo tên nguyên liệu.
+  const marketItemsForDay = (dateISO: string, title: string): MarketChecklistItem[] => {
     const plan = resolveDayCourses(dateISO);
+    const lunchPrefs = { ...prefs, peopleCount: trayOf(dateISO, 'lunch').people };
+    const dinnerPrefs = { ...prefs, peopleCount: trayOf(dateISO, 'dinner').people };
+    const empty: MealCourses = { main: '', soup: '', middle: '', side: '', dessert: '' } as MealCourses;
+    const lunchItems = aggregateMarketItemsForDay(plan.lunch, empty, lunchPrefs, title);
+    const dinnerItems = aggregateMarketItemsForDay(empty, plan.dinner, dinnerPrefs, title);
+    const map = new Map<string, MarketChecklistItem>();
+    for (const it of [...lunchItems, ...dinnerItems]) {
+      const ex = map.get(it.key);
+      if (ex) {
+        ex.amount = Math.round((ex.amount + it.amount) * 10) / 10;
+        ex.price = ex.price === null || it.price === null ? null : roundVND(ex.price + it.price);
+      } else map.set(it.key, { ...it });
+    }
+    return Array.from(map.values());
+  };
+
+  const shopForDate = (dateISO: string) => {
     const header = formatVietnameseDateHeader(dateISO, todayISO);
-    const items = aggregateMarketItemsForDay(
-      plan.lunch,
-      plan.dinner,
-      prefs,
-      header.title
-    );
+    const items = marketItemsForDay(dateISO, header.title);
     setMarketItems(items);
-    setMarketSourceLabel(`${header.title} (${prefs.peopleCount} người)`);
+    setMarketSourceLabel(`${header.title} (2 bữa theo số người của mâm)`);
     setActiveTab('market');
     showToast(`🧺 Đã gom ${items.length} nguyên liệu cho ${header.title}!`);
   };
@@ -414,12 +427,7 @@ export const App: React.FC = () => {
     const combined = new Map<string, MarketChecklistItem>();
     for (const day of weekPlans) {
       const header = formatVietnameseDateHeader(day.dateISO, todayISO);
-      const dayItems = aggregateMarketItemsForDay(
-        day.lunch,
-        day.dinner,
-        prefs,
-        header.title
-      );
+      const dayItems = marketItemsForDay(day.dateISO, header.title);
       for (const item of dayItems) {
         const existing = combined.get(item.key);
         if (existing) {
