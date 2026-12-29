@@ -1,0 +1,29 @@
+name: TRF dry-run (thủ công)
+
+# Chỉ chạy khi kích hoạt thủ công. Không ghi dữ liệu, không commit, không deploy.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    name: Đọc thử danh mục TRF
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Dry-run TRF listing parser
+        run: npx vite-node scripts/trf-dry-run.ts
