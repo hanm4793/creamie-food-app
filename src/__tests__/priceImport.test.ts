@@ -154,3 +154,35 @@ describe('tích hợp chi phí đi chợ', () => {
     expect(line(stats).price).toBe(40000);
   });
 });
+
+describe('dữ liệu tham khảo TRF', () => {
+  it('mọi bản ghi có nguồn, URL, địa bàn Hà Nội và thời điểm có múi giờ', async () => {
+    const { PRICE_RECORDS } = await import('../data/ingredientPrices');
+    expect(PRICE_RECORDS.length).toBeGreaterThan(0);
+    for (const r of PRICE_RECORDS) {
+      expect(r.source).toContain('TRF');
+      expect(r.sourceUrl).toBe('https://trf.com.vn/cua-hang/');
+      expect(r.area).toBe('Hà Nội');
+      expect(r.observedAt).toMatch(/\+07:00$|Z$/);
+      expect(r.priceType === 'thường' || r.priceType === 'khuyến mãi').toBe(true);
+    }
+  });
+
+  it('giá TRF áp dụng cho nguyên liệu cùng tên khi còn mới, và rơi về ước tính khi cũ', async () => {
+    const { PRICE_RECORDS } = await import('../data/ingredientPrices');
+    const idx = buildPriceIndex(PRICE_RECORDS);
+    const recipe = RECIPES.find((r) => r.ingredients.some((i) => i.name === 'Rau muống cọng non' && i.unit === 'g'))!;
+    const observed = new Date('2026-12-29T14:25:00+07:00');
+    const line = (now: Date) =>
+      getDishScaledStats(recipe, prefs, { priceIndex: idx, now }).scaledIngredients.find((i) => i.name === 'Rau muống cọng non')!;
+
+    const fresh = line(new Date(observed.getTime() + 60 * 60_000));
+    expect(fresh.priceStatus).toBe('fresh');
+    expect(fresh.price).toBe(Math.round((18 * fresh.amount) / 500) * 500);
+    expect(fresh.priceSource).toContain('TRF');
+
+    const stale = line(new Date(observed.getTime() + 13 * 3_600_000));
+    expect(stale.priceStatus).toBe('stale');
+    expect(stale.priceSource).toBeUndefined();
+  });
+});

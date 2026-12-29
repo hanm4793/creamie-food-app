@@ -14,6 +14,10 @@ export interface PriceRecord {
   source: string;      // tên nguồn, ví dụ "WinMart Cầu Giấy"
   sourceUrl?: string;  // đường dẫn trang giá (nếu có)
   observedAt: string;  // thời điểm quan sát giá, ISO 8601 có múi giờ
+  area?: string;       // địa bàn áp dụng giá, ví dụ "Hà Nội"
+  priceType?: 'thường' | 'khuyến mãi';
+  sourceProduct?: string; // tên sản phẩm gốc tại nguồn (nếu khác tên nguyên liệu)
+  matchNote?: string;     // ghi chú khi ánh xạ tương đương, không phải trùng tên
 }
 
 export interface PriceImportIssue {
@@ -86,6 +90,10 @@ export function validatePriceRecord(raw: Record<string, unknown>, position: numb
       source,
       sourceUrl: sourceUrl || undefined,
       observedAt: new Date(observedAt).toISOString(),
+      area: str(raw.area) || undefined,
+      priceType: str(raw.price_type ?? raw.priceType) === 'khuyến mãi' ? 'khuyến mãi' : str(raw.price_type ?? raw.priceType) === 'thường' ? 'thường' : undefined,
+      sourceProduct: str(raw.source_product ?? raw.sourceProduct) || undefined,
+      matchNote: str(raw.match_note ?? raw.matchNote) || undefined,
     },
   };
 }

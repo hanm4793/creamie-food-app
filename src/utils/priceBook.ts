@@ -18,6 +18,10 @@ export interface PriceEntry {
   source: string;
   sourceUrl?: string;
   observedAt: string;   // ISO 8601
+  area?: string;
+  priceType?: 'thường' | 'khuyến mãi';
+  sourceProduct?: string;
+  matchNote?: string;
 }
 
 export type PriceIndex = Map<string, PriceEntry>;
@@ -46,6 +50,10 @@ export function buildPriceIndex(records: PriceRecord[]): PriceIndex {
       source: r.source,
       sourceUrl: r.sourceUrl,
       observedAt: r.observedAt,
+      area: r.area,
+      priceType: r.priceType,
+      sourceProduct: r.sourceProduct,
+      matchNote: r.matchNote,
     };
     const prev = index.get(key);
     if (!prev || Date.parse(entry.observedAt) > Date.parse(prev.observedAt)) index.set(key, entry);
