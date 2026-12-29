@@ -353,7 +353,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
               </span>
               ,{' '}
               <span className="font-extrabold text-[#50333D]">
-                {currentSummary.kcalPerPerson === null ? 'chưa đủ dữ liệu kcal' : `${currentSummary.kcalPerPerson.toLocaleString('vi-VN')} kcal`}
+                {currentSummary.kcalPerPerson === null ? '— kcal' : `${currentSummary.kcalPerPerson.toLocaleString('vi-VN')} kcal`}
               </span>
               . Cả ngày hai bữa:{' '}
               <span className="font-extrabold text-[#50333D]">
@@ -483,7 +483,7 @@ export const TodayTab: React.FC<TodayTabProps> = ({
                       <span>·</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Flame className="w-3 h-3" />
-                        {stats.kcalPerPerson === null ? 'chưa có kcal' : `${stats.kcalPerPerson} kcal/người`}
+                        {stats.kcalPerPerson === null ? '— kcal' : `${stats.kcalPerPerson} kcal/người`}
                       </span>
                     </div>
                     <span className="font-display font-extrabold text-lg text-[#D65376]">

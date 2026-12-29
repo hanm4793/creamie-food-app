@@ -2,6 +2,7 @@
 // Hàm thuần, không đụng React. Khoá localStorage riêng để không ghi đè dữ liệu V1 (creamie_mam_com_state_v1).
 
 import { DISH_TAGS_V3 } from '../data/dishesV3';
+import { RECIPES } from '../data/recipes';
 import type { MealCourses } from '../types';
 import {
   DEFAULT_CHOE_SETTINGS,
@@ -39,6 +40,8 @@ export interface ChoeTray {
   locks: string[];
   /** Thông báo lần thao tác gần nhất (ví dụ không có tổ hợp). */
   notice?: string;
+  /** Mâm cũ vi phạm luật khi đọc từ máy: cần làm mới (giữ khoá) ở lần bù mâm kế tiếp. */
+  stale?: boolean;
 }
 
 export type TrayStore = Record<string, ChoeTray>;
@@ -58,17 +61,69 @@ export type TrayResult =
   | { ok: false; tray: ChoeTray; message: string };
 
 /** Pool món dùng để ghép. Chế độ chay chỉ lấy món repo đã đánh dấu chay. */
+/** Thời gian nấu lấy từ prepMinutes của công thức — đúng số hiển thị trên mâm, Đi chợ và Sổ tay. */
+const PREP_MINUTES: Record<string, number> = Object.fromEntries(RECIPES.map((r) => [r.id, r.prepMinutes]));
+
 export function getEnginePool(vegan: boolean): EngineDish[] {
   return Object.entries(DISH_TAGS_V3)
-    .map(([id, t]) => ({ id, ...t }))
+    .map(([id, t]) => ({ id, ...t, minutes: PREP_MINUTES[id] ?? t.minutes }))
     .filter((d) => !vegan || d.vegan === true);
+}
+
+/** Món gần đây để tránh lặp (ưu tiên mềm): món của bữa còn lại cùng ngày và cả hai bữa trong N ngày trước. */
+export function recentDishIds(store: TrayStore, dateISO: string, meal: TrayMeal, days = 3): string[] {
+  const ids = new Set<string>();
+  const other: TrayMeal = meal === 'dinner' ? 'lunch' : 'dinner';
+  for (const id of store[trayKey(dateISO, other)]?.dishIds ?? []) ids.add(id);
+  const base = new Date(`${dateISO}T00:00:00`);
+  for (let k = 1; k <= days; k++) {
+    const d = new Date(base);
+    d.setDate(d.getDate() - k);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    for (const m of ['lunch', 'dinner'] as const) {
+      for (const id of store[trayKey(iso, m)]?.dishIds ?? []) ids.add(id);
+    }
+  }
+  return [...ids];
+}
+
+/** Đọc không ngẫu nhiên (dùng trong render, đi chợ, tuần): mâm không hợp lệ hiện như trống kèm thông báo, giữ khoá. */
+export function validOrEmpty(tray: ChoeTray, vegan: boolean): ChoeTray {
+  if (tray.dishIds.length === 0) return tray;
+  const pool = getEnginePool(vegan);
+  if (isValidTray(tray, pool)) return tray;
+  return {
+    ...emptyTray(tray.dateISO, tray),
+    locks: tray.locks.filter((id) => pool.some((d) => d.id === id)),
+    notice: 'Mâm này không còn hợp lệ theo luật hiện tại. Bấm "Thử lại" để Chóe làm mới.',
+  };
+}
+
+/**
+ * Điểm đọc duy nhất cho mâm: mâm hợp lệ giữ nguyên; mâm có món nhưng vi phạm luật
+ * (ví dụ đổi thời gian, đổi chay, dữ liệu cũ) được làm mới theo luật hiện tại,
+ * vẫn giữ khoá. Không hiển thị mâm invalid như một tổ hợp hợp lệ.
+ */
+export function sanitizeTray(tray: ChoeTray, vegan: boolean, recentIds?: string[]): ChoeTray {
+  const pool = getEnginePool(vegan);
+  if (tray.dishIds.length === 0 && !tray.stale) return tray; // trống thật: giữ để người dùng bấm thử lại
+  if (tray.dishIds.length > 0 && !tray.stale && isValidTray(tray, pool)) return tray;
+  const keptLocks = tray.locks.filter((id) => pool.some((d) => d.id === id));
+  const res = createTray({ ...tray, dishIds: [], templateName: '', locks: keptLocks, stale: undefined }, { vegan, recentIds });
+  if (res.ok) return { ...res.tray, stale: undefined, notice: 'Chóe đã làm mới mâm theo luật hiện tại (giữ món đã khoá).' };
+  return { ...res.tray, dishIds: [], templateName: '', locks: keptLocks, stale: undefined, notice: res.message ?? MSG_NO_COMBO };
+}
+
+export function normalizeDishCount(n: unknown): DishCount {
+  return n === 2 || n === 3 || n === 4 ? n : (DEFAULT_CHOE_SETTINGS.dishes as DishCount);
 }
 
 export function emptyTray(dateISO: string, previous?: Partial<ChoeTray>): ChoeTray {
   return {
     dateISO,
     people: previous?.people ?? DEFAULT_CHOE_SETTINGS.people,
-    dishCount: (previous?.dishCount ?? DEFAULT_CHOE_SETTINGS.dishes) as DishCount,
+    // Dữ liệu cũ (ví dụ V1 5 món) không có mẫu V3: đưa về mặc định 2/3/4 để còn tạo được mâm
+    dishCount: normalizeDishCount(previous?.dishCount),
     mode: previous?.mode ?? DEFAULT_CHOE_SETTINGS.mode,
     templateName: '',
     dishIds: [],
@@ -112,21 +167,30 @@ export function createTray(
   opts: { vegan: boolean; rng?: Rng; keepPreviousOnFail?: boolean; recentIds?: string[] }
 ): TrayResult {
   const pool = getEnginePool(opts.vegan);
-  const res = generateMeal({
-    pool,
-    n: previous.dishCount,
-    mode: previous.mode,
-    lockedIds: previous.locks,
-    avoidIds: previous.dishIds,
-    // Ưu tiên mềm: món vừa ăn ngày trước bị trừ điểm, không bị cấm (không lách luật)
-    recentIds: new Set(opts.recentIds ?? []),
-    rng: opts.rng,
-  });
+  const lockSet = new Set(previous.locks);
+  // Món gần đây (không tính món đã khoá) bị loại khỏi pool ở lượt đầu: ưu tiên không lặp.
+  const recent = new Set((opts.recentIds ?? []).filter((id) => !lockSet.has(id)));
+  const run = (p: EngineDish[]) =>
+    generateMeal({
+      pool: p,
+      n: previous.dishCount,
+      mode: previous.mode,
+      lockedIds: previous.locks,
+      // Đổi cả mâm: tránh trả lại đúng mâm cũ khi còn lựa chọn khác
+      avoidIds: previous.dishIds,
+      recentIds: recent,
+      rng: opts.rng,
+    });
+  const strictPool = recent.size > 0 ? pool.filter((d) => lockSet.has(d.id) || !recent.has(d.id)) : pool;
+  // Thiếu lựa chọn không lặp thì cho phép lặp (ưu tiên mềm, không phá luật cứng hay khoá).
+  let res = recent.size > 0 ? run(strictPool) : run(pool);
+  if (res.status !== 'ok' && recent.size > 0) res = run(pool);
   if (res.status === 'ok') {
     return ok({
       ...previous,
       templateName: res.combo.template.name,
       dishIds: res.combo.tuple.map((d) => d.id),
+      stale: undefined,
     });
   }
   return fail(previous, res.message);
@@ -173,19 +237,19 @@ export function rerollDish(tray: ChoeTray, dishId: string, vegan: boolean, rng?:
 }
 
 /** Đổi số món 2/3/4: khoá phải vừa với số món mới, nếu không giữ nguyên mâm cũ. */
-export function changeDishCount(tray: ChoeTray, count: DishCount, vegan: boolean, rng?: Rng): TrayResult {
+export function changeDishCount(tray: ChoeTray, count: DishCount, vegan: boolean, rng?: Rng, recentIds?: string[]): TrayResult {
   if (count === tray.dishCount) return ok(tray);
   if (tray.locks.length > count) {
     return fail(tray, 'Bỏ bớt khoá trước khi giảm số món nhé.');
   }
-  const res = createTray({ ...tray, dishCount: count }, { vegan, rng });
+  const res = createTray({ ...tray, dishCount: count }, { vegan, rng, recentIds });
   return res.ok ? res : { ok: false, tray: { ...res.tray, dishCount: tray.dishCount, dishIds: tray.dishIds, templateName: tray.templateName }, message: res.message };
 }
 
 /** Đổi chế độ ngày thường / cuối tuần: mâm được ghép lại theo chế độ mới, giữ khoá nếu được. */
-export function changeMode(tray: ChoeTray, mode: V3Mode, vegan: boolean, rng?: Rng): TrayResult {
+export function changeMode(tray: ChoeTray, mode: V3Mode, vegan: boolean, rng?: Rng, recentIds?: string[]): TrayResult {
   if (mode === tray.mode) return ok(tray);
-  const res = createTray({ ...tray, mode }, { vegan, rng });
+  const res = createTray({ ...tray, mode }, { vegan, rng, recentIds });
   return res.ok ? res : { ok: false, tray: { ...res.tray, mode: tray.mode }, message: res.message };
 }
 
@@ -206,9 +270,9 @@ export function trayToMealCourses(tray: ChoeTray): MealCourses {
 }
 
 /** Tạo mâm lần đầu cho một ngày (2 người, 3 món, ngày thường). */
-export function freshTray(dateISO: string, vegan: boolean, rng?: Rng): ChoeTray {
+export function freshTray(dateISO: string, vegan: boolean, rng?: Rng, recentIds?: string[]): ChoeTray {
   const base = emptyTray(dateISO);
-  const res = createTray(base, { vegan, rng });
+  const res = createTray(base, { vegan, rng, recentIds });
   return res.tray;
 }
 
@@ -241,9 +305,15 @@ export function parseTrayStore(
     const tray: ChoeTray = { ...candidate, dateISO };
     if (isValidTray(tray, pool)) {
       store[key] = tray;
-    } else if (tray.dishIds.length === 0 && tray.dishCount) {
-      // trạng thái "chưa có mâm" vẫn giữ để người dùng bấm thử lại
-      store[key] = { ...emptyTray(dateISO, tray), notice: tray.notice };
+    } else if (tray.dishCount) {
+      // mâm trống / mâm vi phạm luật: giữ khoá và trạng thái để sanitizeTray làm mới khi đọc
+      const locks = Array.isArray(tray.locks) ? tray.locks.filter((id) => typeof id === 'string') : [];
+      store[key] = { ...emptyTray(dateISO, tray), locks, notice: tray.notice };
+      if (tray.dishIds.length > 0) {
+        // mâm cũ không còn hợp lệ: đánh dấu để làm mới (giữ khoá); bản gốc đã được sao lưu
+        store[key] = { ...store[key], stale: true, notice: 'Mâm cũ không còn hợp lệ, Chóe sẽ làm mới (giữ món đã khoá).' };
+        dropped.push(key);
+      }
     } else {
       dropped.push(key);
     }

@@ -7,6 +7,10 @@ import {
   CHOE_TRAY_STORAGE_KEY,
   CHOE_TRAY_VERSION,
   changeDishCount,
+  type DishCount,
+  recentDishIds,
+  sanitizeTray,
+  validOrEmpty,
   changeMode,
   createTray,
   emptyTray,
@@ -78,7 +82,7 @@ describe('mâm tối V3: tạo & đúng mẫu V2', () => {
         expect(tray.dishIds.length).toBe(n);
         expect(isValidTray(tray, POOL)).toBe(true);
         expect(matchesTemplate(tray)).toBe(true);
-        const total = tray.dishIds.reduce((s, id) => s + DISH_TAGS_V3[id].minutes, 0);
+        const total = tray.dishIds.reduce((s, id) => s + RECIPE_MAP[id].prepMinutes, 0);
         expect(total).toBeLessThan(timeLimitForN(n));
       }
     }
@@ -223,7 +227,8 @@ describe('lưu trữ, làm mới trang, dữ liệu cũ', () => {
     };
     const raw = JSON.stringify({ version: CHOE_TRAY_VERSION, trays: badIds });
     const { store, dropped } = parseTrayStore(raw, false);
-    expect(Object.keys(store)).toEqual([]);
+    // mâm sai luật không còn món nào được giữ lại; khoá (nếu có) được giữ, và các ngày được báo lại
+    expect(Object.values(store).every((t) => t.dishIds.length === 0)).toBe(true);
     expect(dropped.sort()).toEqual(['2026-12-25', '2026-12-26', '2026-12-27']);
   });
 
@@ -348,5 +353,75 @@ describe('kho món hiển thị thật & cờ vegan', () => {
       const tuple = t.dishIds.map((id) => ({ id, ...DISH_TAGS_V3[id] }));
       expect(validateHard(tuple)).toBe(true);
     }
+  });
+});
+
+describe('P0 — thời gian mâm dùng cùng nguồn với hiển thị (prepMinutes)', () => {
+  it('Cá lóc kho tộ 45 + Súp lơ luộc 12 + Canh bí xanh nấu tôm 20 = 77 phút → KHÔNG hợp lệ với 3 món', () => {
+    const ids = ['ca-loc-kho-to', 'sup-lo-luoc', 'canh-bi-xanh-nau-tom'];
+    const total = ids.reduce((s, id) => s + RECIPE_MAP[id].prepMinutes, 0);
+    expect(total).toBe(77);
+    const tray: ChoeTray = { ...emptyTray(DATE), dishCount: 3, templateName: 'C', dishIds: ids, locks: [] };
+    expect(isValidTray(tray, getEnginePool(false))).toBe(false);
+    expect(validOrEmpty(tray, false).dishIds).toEqual([]);
+    expect(validOrEmpty(tray, false).notice).toBeTruthy();
+  });
+  it('mâm sai luật được làm mới khi đọc (sanitizeTray), không hiển thị như hợp lệ, giữ khoá', () => {
+    const tray: ChoeTray = { ...emptyTray(DATE), dishCount: 3, templateName: 'C', dishIds: ['ca-loc-kho-to', 'sup-lo-luoc', 'canh-bi-xanh-nau-tom'], locks: ['sup-lo-luoc'] };
+    const fixed = sanitizeTray(tray, false);
+    expect(fixed).not.toBe(tray);
+    expect(isValidTray(fixed, getEnginePool(false))).toBe(true);
+    expect(fixed.locks).toEqual(['sup-lo-luoc']);
+    expect(fixed.dishIds).toContain('sup-lo-luoc');
+  });
+  it('mâm hợp lệ không bị làm mới (cùng tham chiếu)', () => {
+    const good = freshAt(3, () => 0.42);
+    expect(sanitizeTray(good, false)).toBe(good);
+  });
+});
+
+describe('ưu tiên tránh lặp món (soft) và lock', () => {
+  it('recentDishIds lấy món bữa còn lại cùng ngày và cả hai bữa của 3 ngày trước', () => {
+    const store: TrayStore = {
+      [DATE]: { ...emptyTray(DATE), dishIds: ['a'] },
+      [`${DATE}|lunch`]: { ...emptyTray(DATE), dishIds: ['b'] },
+      '2026-12-26': { ...emptyTray('2026-12-26'), dishIds: ['c'] },
+      '2026-12-24|lunch': { ...emptyTray('2026-12-24'), dishIds: ['d'] },
+      '2026-12-20': { ...emptyTray('2026-12-20'), dishIds: ['e'] },
+    };
+    const ids = recentDishIds(store, DATE, 'dinner').sort();
+    expect(ids).toEqual(['b', 'c']); // 24/12 nằm ngoài cửa sổ 3 ngày
+    expect(recentDishIds(store, DATE, 'lunch')).toContain('a');
+  });
+
+  it('chuỗi 6 ngày liên tiếp: không lặp món trong 3 ngày gần nhất khi còn lựa chọn', () => {
+    let seed = 7;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    let store: TrayStore = {};
+    let overlaps = 0;
+    for (let i = 0; i < 6; i++) {
+      const d = `2027-01-${String(i + 1).padStart(2, '0')}`;
+      for (const meal of ['dinner', 'lunch'] as const) {
+        const key = meal === 'dinner' ? d : `${d}|lunch`;
+        const recent = recentDishIds(store, d, meal);
+        const tray = createTray({ ...emptyTray(d), dishCount: 3 }, { vegan: false, rng, recentIds: recent }).tray;
+        const dup = tray.dishIds.filter((id) => recent.includes(id));
+        overlaps += dup.length;
+        store = { ...store, [key]: tray };
+      }
+    }
+    expect(overlaps).toBe(0);
+  });
+});
+
+describe('dữ liệu cũ', () => {
+  it('mâm V1 5 món được đưa về 2/3/4 và vẫn tạo được mâm', () => {
+    const legacy = { ...emptyTray(DATE), dishCount: 5 as unknown as DishCount, dishIds: ['a', 'b', 'c', 'd', 'e'], templateName: 'V1' };
+    const raw = JSON.stringify({ version: CHOE_TRAY_VERSION, trays: { [DATE]: legacy } });
+    const { store } = parseTrayStore(raw, false);
+    const t = store[DATE];
+    expect([2, 3, 4]).toContain(t.dishCount);
+    const made = createTray(t, { vegan: false, rng: () => 0.3 }).tray;
+    expect(made.dishIds.length).toBe(made.dishCount);
   });
 });

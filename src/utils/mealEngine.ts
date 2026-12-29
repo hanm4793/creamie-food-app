@@ -292,7 +292,7 @@ export function formatVND(amount: number): string {
 
 /** Hiển thị giá: null nghĩa là chưa đủ dữ liệu, không đoán số. */
 export function formatVNDOrPending(amount: number | null): string {
-  return amount === null ? 'chưa có ước tính' : formatVND(amount);
+  return amount === null ? '—' : formatVND(amount);
 }
 
 export function getDishScaledStats(
@@ -355,31 +355,37 @@ export function getDishScaledStats(
   };
 }
 
-export function calculateMealSummary(
-  courses: MealCourses,
-  prefs: PortionPreferences
-): {
-  totalCost: number | null;
-  costPerPerson: number | null;
-  kcalPerPerson: number | null;
-  priceComplete: boolean;
-  kcalComplete: boolean;
-  riceCost: number;
-  riceGramsTotal: number;
-  activeRecipes: Array<{ slot: keyof MealCourses; label: string; recipe: Recipe; price: number | null; kcal: number | null }>;
-} {
-  const rice =
-    RICE_OPTIONS.find((r) => r.id === prefs.riceId) ?? RICE_OPTIONS[0];
-  const isLowCarb =
-    prefs.dietModes.includes('eat_clean') ||
-    prefs.dietModes.includes('low_sugar');
+/** Tổng hợp một bữa từ danh sách món thật (mâm V3 hoặc slot V1): giá, kcal, phút, theo đúng headcount trong prefs. */
+export function summarizeRecipes(recipes: Recipe[], prefs: PortionPreferences) {
+  const rice = RICE_OPTIONS.find((r) => r.id === prefs.riceId) ?? RICE_OPTIONS[0];
+  const isLowCarb = prefs.dietModes.includes('eat_clean') || prefs.dietModes.includes('low_sugar');
   const gramsRicePerPerson = isLowCarb ? 45 : 75;
   const riceGramsTotal = gramsRicePerPerson * prefs.peopleCount;
   const riceCost = roundVND((riceGramsTotal / 1000) * rice.pricePerKg);
-  const riceKcalPerPerson = Math.round(
-    (gramsRicePerPerson / 100) * rice.kcalPer100gRaw
-  );
+  const riceKcalPerPerson = Math.round((gramsRicePerPerson / 100) * rice.kcalPer100gRaw);
 
+  const dishes = recipes.map((recipe) => {
+    const stats = getDishScaledStats(recipe, prefs);
+    return { recipe, price: stats.totalPrice, kcal: stats.kcalPerPerson };
+  });
+  const priceComplete = dishes.every((d) => d.price !== null);
+  const kcalComplete = dishes.every((d) => d.kcal !== null);
+  const dishesCost = dishes.reduce((s, d) => s + (d.price ?? 0), 0);
+  const dishesKcal = dishes.reduce((s, d) => s + (d.kcal ?? 0), 0);
+  const totalCost = priceComplete ? roundVND(dishesCost + riceCost) : null;
+  const costPerPerson = totalCost === null ? null : Math.round(totalCost / Math.max(1, prefs.peopleCount));
+  const kcalPerPerson = kcalComplete ? dishesKcal + riceKcalPerPerson : null;
+  const minutes = recipes.reduce((s, r) => s + r.prepMinutes, 0);
+
+  return { totalCost, costPerPerson, kcalPerPerson, priceComplete, kcalComplete, riceCost, riceGramsTotal, minutes, dishes };
+}
+
+export function calculateMealSummary(
+  courses: MealCourses,
+  prefs: PortionPreferences
+): ReturnType<typeof summarizeRecipes> & {
+  activeRecipes: Array<{ slot: keyof MealCourses; label: string; recipe: Recipe; price: number | null; kcal: number | null }>;
+} {
   const slotOrder: Array<{ slot: keyof MealCourses; label: string }> = [
     { slot: 'main', label: 'Món chính' },
     { slot: 'soup', label: 'Canh' },
@@ -387,37 +393,21 @@ export function calculateMealSummary(
     { slot: 'side', label: 'Món ăn kèm' },
     { slot: 'dessert', label: 'Tráng miệng' },
   ];
-
-  // Ô trống (ví dụ mâm V3 2–4 món) bị bỏ qua, không thay bằng món mặc định.
-  const activeRecipes = slotOrder
-    .filter(({ slot }) => !(slot === 'side' && prefs.veggieLevel === 'none'))
-    .flatMap(({ slot, label }) => {
-      const id = courses[slot];
-      const recipe = id ? RECIPE_MAP[id] : undefined;
-      if (!recipe) return [];
-      const stats = getDishScaledStats(recipe, prefs);
-      return [{ slot, label, recipe, price: stats.totalPrice, kcal: stats.kcalPerPerson }];
-    });
-
-  const priceComplete = activeRecipes.every((r) => r.price !== null);
-  const kcalComplete = activeRecipes.every((r) => r.kcal !== null);
-  const dishesCost = activeRecipes.reduce((s, r) => s + (r.price ?? 0), 0);
-  const dishesKcal = activeRecipes.reduce((s, r) => s + (r.kcal ?? 0), 0);
-  const totalCost = priceComplete ? roundVND(dishesCost + riceCost) : null;
-  const costPerPerson =
-    totalCost === null ? null : Math.round(totalCost / Math.max(1, prefs.peopleCount));
-  const kcalPerPerson = kcalComplete ? dishesKcal + riceKcalPerPerson : null;
-
-  return {
-    totalCost,
-    costPerPerson,
-    kcalPerPerson,
-    priceComplete,
-    kcalComplete,
-    riceCost,
-    riceGramsTotal,
-    activeRecipes,
-  };
+  // Ô trống bị bỏ qua. Không còn bỏ món theo veggieLevel: mức rau đã nằm trong định lượng món.
+  const slotDishes = slotOrder.flatMap(({ slot, label }) => {
+    const id = courses[slot];
+    const recipe = id ? RECIPE_MAP[id] : undefined;
+    return recipe ? [{ slot, label, recipe }] : [];
+  });
+  const summary = summarizeRecipes(slotDishes.map((d) => d.recipe), prefs);
+  const activeRecipes = slotDishes.map((d, i) => ({
+    slot: d.slot,
+    label: d.label,
+    recipe: d.recipe,
+    price: summary.dishes[i].price,
+    kcal: summary.dishes[i].kcal,
+  }));
+  return { ...summary, activeRecipes };
 }
 
 export function buildPortionSummaryLine(prefs: PortionPreferences): string {
@@ -466,6 +456,12 @@ export function getAlternativesForSlot(
   return pool.filter((r) => r.id !== currentId);
 }
 
+/** Khoá gộp đi chợ dùng chung cho mọi nguồn (mâm, modal, thêm thủ công): tên chuẩn hoá + đơn vị đã quy đổi. */
+export function marketKeyOf(name: string, unit: string): string {
+  const base = toBaseUnit(unit, 0);
+  return `${normalizeIngredientName(name)}__${base.unit}`;
+}
+
 /** Tên nguyên liệu để gộp: bỏ khoảng trắng thừa, không phân biệt hoa/thường. */
 export function normalizeIngredientName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -497,7 +493,7 @@ export function aggregateMarketItemsForDay(
         // Chuẩn hoá: quy đổi kg→g, l→ml và gộp theo tên không phân biệt hoa/thường, khoảng trắng
         const base = toBaseUnit(raw.unit, raw.amount);
         const ing = { ...raw, unit: base.unit, amount: base.amount };
-        const key = `${normalizeIngredientName(ing.name)}__${ing.unit}`;
+        const key = marketKeyOf(ing.name, ing.unit);
         const existing = map.get(key);
         if (existing) {
           existing.amount = Math.round((existing.amount + ing.amount) * 10) / 10;

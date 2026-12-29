@@ -88,17 +88,6 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
           ✨
         </span>
 
-        {/* Shuffle Tray Floating Cozy Pill */}
-        <button
-          type="button"
-          onClick={onShuffleTray}
-          title="Đổi mâm cơm gợi ý khác"
-          className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFFFFF]/95 border-2 border-[#EBC3CD] text-xs font-extrabold text-[#6A442B] shadow-sm hover:bg-[#FCE4EC] active:translate-y-0.5 transition cursor-pointer"
-        >
-          <RefreshCw className="w-3.5 h-3.5 text-[#E55333]" />
-          <span>Đổi mâm</span>
-        </button>
-
         {/* Round Acacia Wooden Tray */}
         {/* Khung mâm tuyệt đối theo khung vuông: mọi % tính trên đúng khung này */}
         <div className="absolute inset-0 flex items-center justify-center">
@@ -157,7 +146,7 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
                       alt=""
                       className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105 group-active:scale-95 drop-shadow-[0_8px_10px_rgba(58,30,10,0.36)]"
                     />
-                    <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[150px] truncate px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <span className="pointer-events-none absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap max-w-[150px] truncate px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
                       {plate.locked ? '🔒 ' : ''}{plate.recipe.name}
                     </span>
                   </button>
@@ -196,7 +185,7 @@ export const MealTrayStage: React.FC<MealTrayStageProps> = ({
                   className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-108 group-active:scale-95 drop-shadow-[0_8px_10px_rgba(58,30,10,0.36)]"
                 />
                 {/* Cute hover/focus floating label */}
-                <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30">
+                <span className="pointer-events-none opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-150 absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-[#50333D]/92 text-[#FFFFFF] text-[10px] font-bold shadow-md z-30">
                   {label}: {recipe.name}
                 </span>
               </button>

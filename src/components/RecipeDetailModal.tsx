@@ -18,10 +18,12 @@ interface RecipeDetailModalProps {
   checkedSteps?: boolean[];
   onToggleStep?: (idx: number) => void;
   prefs: PortionPreferences;
+  /** Headcount cố định của đúng bữa đang mở từ mâm. Không có → modal có bộ chọn khẩu phần riêng (Sổ tay). */
+  people?: number;
   isSaved: boolean;
   onClose: () => void;
   onToggleSave: (recipeId: string) => void;
-  onAddIngredientsToMarket: (recipe: Recipe) => void;
+  onAddIngredientsToMarket: (recipe: Recipe, people: number) => void;
   onAssignToCurrentTray?: (recipe: Recipe) => void;
   onSwapAlternative?: () => void;
 }
@@ -40,6 +42,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   checkedSteps,
   onToggleStep,
   prefs,
+  people,
   isSaved,
   onClose,
   onToggleSave,
@@ -48,17 +51,20 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   onSwapAlternative,
 }) => {
   const [addedToast, setAddedToast] = useState(false);
+  const [localPeople, setLocalPeople] = useState(prefs.peopleCount);
 
   if (!recipe) return null;
 
-  const stats = getDishScaledStats(recipe, prefs);
+  const fixed = people !== undefined;
+  const servings = people ?? localPeople;
+  const stats = getDishScaledStats(recipe, { ...prefs, peopleCount: servings });
 
   const toggleStep = (idx: number) => {
     onToggleStep?.(idx);
   };
 
   const handleAddMarket = () => {
-    onAddIngredientsToMarket(recipe);
+    onAddIngredientsToMarket(recipe, servings);
     setAddedToast(true);
     window.setTimeout(() => setAddedToast(false), 1800);
   };
@@ -95,6 +101,8 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
+              aria-label="Đóng"
+              title="Đóng"
               className="p-2 rounded-full bg-[#FCE4EC] border-2 border-[#EBC3CD] text-[#8A5E6B] hover:bg-[#FCEAD3] cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -126,11 +134,11 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             <span>·</span>
             <span className="inline-flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 text-[#D65376]" />
-              {stats.kcalPerPerson === null ? 'chưa có kcal' : `${stats.kcalPerPerson} kcal/người`}
+              {stats.kcalPerPerson === null ? '— kcal' : `${stats.kcalPerPerson} kcal/người`}
             </span>
             <span>·</span>
             <span className="text-[#D65376] text-sm">
-              {formatVNDOrPending(stats.totalPrice)} ({prefs.peopleCount} người)
+              {formatVNDOrPending(stats.totalPrice)} ({servings} người)
             </span>
           </div>
         </div>
@@ -187,11 +195,43 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
           )}
         </div>
 
+        {/* Khẩu phần: theo bữa của mâm (cố định) hoặc chọn riêng trong Sổ tay */}
+        <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#7B553A]">
+          {fixed ? (
+            <span>Theo mâm đang xem: {servings} người</span>
+          ) : (
+            <>
+              <span>Khẩu phần (chỉ áp dụng cho món này)</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Giảm khẩu phần"
+                  disabled={servings <= 1}
+                  onClick={() => setLocalPeople((n) => Math.max(1, n - 1))}
+                  className="w-8 h-8 rounded-full bg-[#FCE4EC] border-2 border-[#EBC3CD] disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                <span className="min-w-[4.5rem] text-center">{servings} người</span>
+                <button
+                  type="button"
+                  aria-label="Tăng khẩu phần"
+                  disabled={servings >= 8}
+                  onClick={() => setLocalPeople((n) => Math.min(8, n + 1))}
+                  className="w-8 h-8 rounded-full bg-[#FCE4EC] border-2 border-[#EBC3CD] disabled:opacity-40 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
         {/* Scaled Ingredients */}
         <div className="rounded-2xl bg-[#FFF9F1] border-2 border-[#F3D9E0] p-3.5">
           <div className="flex items-center justify-between mb-2">
             <h4 className="font-display font-extrabold text-base text-[#50333D]">
-              Nguyên liệu ({prefs.peopleCount} người)
+              Nguyên liệu ({servings} người)
             </h4>
             <span className="text-xs font-extrabold text-[#D65376]">
               Ước tính: {formatVNDOrPending(stats.totalPrice)}

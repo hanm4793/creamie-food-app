@@ -25,11 +25,26 @@ const FLAVOR_OPTIONS: Array<{ id: string; label: string }> = [
   { id: 'bold', label: 'Đậm' },
 ];
 
-type FilterId =
-  | 'all'
-  | DishCategory
-  | 'under_20'
-  | 'custom';
+type FilterId = 'all' | DishCategory | 'custom';
+
+type TimeFilterId = 'all' | 'lt30' | '30to59' | '60plus';
+const TIME_OPTIONS: Array<{ id: TimeFilterId; label: string }> = [
+  { id: 'all', label: 'Mọi thời gian' },
+  { id: 'lt30', label: 'Dưới 30 phút' },
+  { id: '30to59', label: '30–59 phút' },
+  { id: '60plus', label: '60 phút trở lên' },
+];
+
+/** Vai trò theo tag V3 (một món có thể nhiều vai trò). */
+type RoleFilterId = 'all' | 'main' | 'soup' | 'vegetable' | 'side';
+const ROLE_OPTIONS: Array<{ id: RoleFilterId; label: string }> = [
+  { id: 'all', label: 'Mọi vai trò' },
+  { id: 'main', label: 'Chính' },
+  { id: 'soup', label: 'Canh' },
+  { id: 'vegetable', label: 'Rau' },
+  { id: 'side', label: 'Phụ' },
+];
+const ROLE_LABEL: Record<string, string> = { main: 'Chính', soup: 'Canh', vegetable: 'Rau', side: 'Phụ' };
 
 const FILTER_PILLS: Array<{ id: FilterId; label: string }> = [
   { id: 'all', label: 'Tất cả' },
@@ -38,7 +53,6 @@ const FILTER_PILLS: Array<{ id: FilterId; label: string }> = [
   { id: 'middle', label: 'Món giữa' },
   { id: 'side', label: 'Món ăn kèm' },
   { id: 'hotpot', label: 'Nước lẩu' },
-  { id: 'under_20', label: 'Dưới 20 phút' },
   { id: 'custom', label: 'Món tự tạo' },
 ];
 
@@ -69,6 +83,8 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
   const [activeFilter, setActiveFilter] = useState<FilterId>('all');
   const [proteinFilter, setProteinFilter] = useState('all');
   const [flavorFilter, setFlavorFilter] = useState('all');
+  const [timeFilter, setTimeFilter] = useState<TimeFilterId>('all');
+  const [roleFilter, setRoleFilter] = useState<RoleFilterId>('all');
   // form: null = đóng; {id:null} = thêm mới; {id} = sửa
   const [form, setForm] = useState<{ id: string | null } | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -84,12 +100,15 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
         if (proteinFilter !== 'all' && !tags.proteins.includes(proteinFilter)) return false;
         if (flavorFilter !== 'all' && tags.flavor !== flavorFilter) return false;
       }
-      if (activeFilter === 'under_20' && r.prepMinutes > 20) return false;
-      if (
-        activeFilter !== 'all' &&
-        activeFilter !== 'under_20' &&
-        r.category !== activeFilter
-      ) {
+      if (timeFilter === 'lt30' && r.prepMinutes >= 30) return false;
+      if (timeFilter === '30to59' && (r.prepMinutes < 30 || r.prepMinutes >= 60)) return false;
+      if (timeFilter === '60plus' && r.prepMinutes < 60) return false;
+      if (roleFilter !== 'all') {
+        // vai trò lấy từ tag V3; món tự tạo không có tag nên chỉ hiện khi để "Mọi vai trò"
+        const roles = DISH_TAGS_V3[r.id]?.roles ?? [];
+        if (!roles.includes(roleFilter)) return false;
+      }
+      if (activeFilter !== 'all' && r.category !== activeFilter) {
         return false;
       }
 
@@ -100,7 +119,7 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
       );
       return inName || inIngredients;
     });
-  }, [query, activeFilter, recipes, proteinFilter, flavorFilter]);
+  }, [query, activeFilter, recipes, proteinFilter, flavorFilter, timeFilter, roleFilter]);
 
   return (
     <div className="space-y-4">
@@ -148,6 +167,22 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
             <span className="text-xs font-extrabold text-[#8A5E6B]">Vị</span>
             <select value={flavorFilter} onChange={(e) => setFlavorFilter(e.target.value)} className="w-full min-h-[44px] rounded-xl bg-white border-2 border-[#EBC3CD] px-2 text-sm font-bold text-[#50333D]">
               {FLAVOR_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {/* Thời gian & vai trò (V3) — lọc chính; nhóm món cũ vẫn ở bên dưới */}
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1">
+            <span className="text-xs font-extrabold text-[#8A5E6B]">Thời gian nấu</span>
+            <select aria-label="Lọc theo thời gian nấu" value={timeFilter} onChange={(e) => setTimeFilter(e.target.value as TimeFilterId)} className="w-full min-h-[44px] rounded-xl bg-white border-2 border-[#EBC3CD] px-2 text-sm font-bold text-[#50333D]">
+              {TIME_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs font-extrabold text-[#8A5E6B]">Vai trò</span>
+            <select aria-label="Lọc theo vai trò" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as RoleFilterId)} className="w-full min-h-[44px] rounded-xl bg-white border-2 border-[#EBC3CD] px-2 text-sm font-bold text-[#50333D]">
+              {ROLE_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
           </label>
         </div>
@@ -274,13 +309,20 @@ export const RecipesTab: React.FC<RecipesTabProps> = ({
                   <h3 className="font-display font-extrabold text-[15.5px] leading-snug text-[#50333D] group-hover:text-[#E14A28] line-clamp-2">
                     {recipe.name}
                   </h3>
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {(DISH_TAGS_V3[recipe.id]?.roles ?? []).map((role) => (
+                      <span key={role} className="px-1.5 py-0.5 rounded-full bg-[#FCE4EC] text-[10px] font-extrabold text-[#8B2948]">
+                        {ROLE_LABEL[role] ?? role}
+                      </span>
+                    ))}
+                  </div>
                   <div className="flex items-center justify-between gap-1 mt-1.5 text-xs font-bold text-[#8A5E6B]">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3 text-[#E55837]" />
                       {recipe.prepMinutes} phút
                     </span>
                     <span className="text-[11px] font-extrabold text-[#A57D5E]">
-                      {recipe.kcalPerPerson === null ? 'chưa có kcal' : `${recipe.kcalPerPerson} kcal`}
+                      {recipe.kcalPerPerson === null ? '— kcal' : `${recipe.kcalPerPerson} kcal`}
                     </span>
                   </div>
                 </button>
