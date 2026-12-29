@@ -1,5 +1,6 @@
 import { RECIPES, RECIPE_MAP } from '../data/recipes';
 import { DIET_MODES, RICE_OPTIONS } from '../data/dietModes';
+import { getActivePriceIndex, resolveIngredientPrice, type PriceIndex, type PriceStatus } from './priceBook';
 import type {
   DayMenu,
   DishCategory,
@@ -297,7 +298,8 @@ export function formatVNDOrPending(amount: number | null): string {
 
 export function getDishScaledStats(
   recipe: Recipe,
-  prefs: PortionPreferences
+  prefs: PortionPreferences,
+  options: { priceIndex?: PriceIndex; now?: Date } = {}
 ): {
   totalPrice: number | null;
   kcalPerPerson: number | null;
@@ -306,6 +308,8 @@ export function getDishScaledStats(
     amount: number;
     unit: string;
     price: number | null;
+    priceStatus: PriceStatus;
+    priceSource?: string;
     emoji: string;
     stall: Recipe['ingredients'][number]['stall'];
   }>;
@@ -321,17 +325,29 @@ export function getDishScaledStats(
 
   const effectiveRatio = ratio * veggieMult;
 
+  const priceIndex = options.priceIndex ?? getActivePriceIndex();
+  const now = options.now ?? new Date();
+
   const scaledIngredients = recipe.ingredients.map((ing) => {
     const rawAmt = ing.amount * effectiveRatio;
     const roundedAmt =
       ing.unit === 'g' || ing.unit === 'ml'
         ? Math.max(5, Math.round(rawAmt / 5) * 5)
         : Math.max(1, Math.round(rawAmt * 10) / 10);
+    // Giá nhập từ nguồn (còn mới) ưu tiên; thiếu hoặc cũ thì giữ ước tính sẵn có của công thức.
+    const fallbackPrice = ing.price === null ? null : roundVND(ing.price * effectiveRatio);
+    const resolved = resolveIngredientPrice(
+      { name: ing.name, unit: ing.unit, amount: roundedAmt, fallbackPrice },
+      priceIndex,
+      now
+    );
     return {
       name: ing.name,
       amount: roundedAmt,
       unit: ing.unit,
-      price: ing.price === null ? null : roundVND(ing.price * effectiveRatio),
+      price: resolved.price,
+      priceStatus: resolved.status,
+      priceSource: resolved.source,
       emoji: ing.emoji,
       stall: ing.stall,
     };
