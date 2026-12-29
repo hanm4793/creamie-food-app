@@ -55,10 +55,17 @@ async function main() {
   }
 
   const list = [...all.values()];
+  // Kiểm tra các slug đã dùng trong fixture có thật trên trang công khai (slug/url cố định).
+  const FIXTURE_SLUGS = ['rau-muong', 'ca-rot', 'nam-dui-ga', 'khoai-tay'];
+  const fixtureCheck = FIXTURE_SLUGS.map((slug) => {
+    const hit = list.find((p) => p.slug === slug);
+    return hit ? { slug, found: true, priceVND: hit.priceVND, priceType: hit.priceType, pack: `${hit.packAmount}${hit.unit}` } : { slug, found: false };
+  });
   console.log(JSON.stringify({
     ...report,
     stopped,
     uniqueProducts: list.length,
+    fixtureCheck,
     skipCounts,
     sample: list.slice(0, 12).map((p) => ({ slug: p.slug, name: p.name, pack: `${p.packAmount}${p.unit}`, priceVND: p.priceVND, priceType: p.priceType })),
   }, null, 2));
