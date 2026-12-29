@@ -6,7 +6,7 @@
 import { isPathAllowedByRobots, parseTrfListing, type TrfProduct } from '../src/utils/trfParser';
 
 const BASE = 'https://trf.com.vn';
-const UA = 'CreamieChoeBot/1.0 (+https://github.com/hanm4793/creamie-food-app; giá tham khảo, tần suất thấp)';
+const UA = 'CreamieChoeBot/1.0 (+https://github.com/hanm4793/creamie-food-app; reference-prices, low-rate)';
 const CATEGORIES = ['/product-category/thit/', '/product-category/rau-cu/', '/product-category/thuy-hai-san/'];
 const MAX_PAGES = 10;
 const DELAY_MS = 3000;
