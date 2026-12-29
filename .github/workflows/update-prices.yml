@@ -1,0 +1,35 @@
+name: Scheduled price pipeline check
+
+# Chạy mỗi 3 giờ (phút lệch để tránh giờ đông). Không push, không deploy, không dùng secret.
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  price-pipeline:
+    name: Kiểm tra pipeline giá nguyên liệu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test price import and market cost pipeline
+        run: npx vitest run src/__tests__/priceImport.test.ts src/__tests__/headcount.test.ts
